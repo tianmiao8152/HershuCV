@@ -8,10 +8,12 @@ const text = computed(() => /[\u4E00-\u9FFF]/.test(props.error.message)
 </script>
 
 <template>
-  <div class="space-y-4 px-4 py-24 text-center">
-    <h1 class="text-xl font-semibold">
-      {{ text }}
-    </h1>
-    <UButton label="返回首页" @click="clearError({ redirect: '/' })" />
+  <div class="fluent-glow min-h-dvh px-4 py-24">
+    <div class="fluent-card mx-auto max-w-md space-y-4 p-6 text-center">
+      <h1 class="text-heading">
+        {{ text }}
+      </h1>
+      <UButton label="返回首页" @click="clearError({ redirect: '/' })" />
+    </div>
   </div>
 </template>

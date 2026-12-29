@@ -153,7 +153,7 @@ async function resolve(choice: 'mine' | 'theirs' | 'copy') {
 </script>
 
 <template>
-  <div v-if="failure" class="mx-auto max-w-md space-y-4 py-24 text-center">
+  <div v-if="failure" class="fluent-card mx-auto mt-24 max-w-md space-y-4 p-6 text-center">
     <p>{{ failure }}</p>
     <UButton to="/resumes" label="返回我的简历" />
   </div>
@@ -161,20 +161,20 @@ async function resolve(choice: 'mine' | 'theirs' | 'copy') {
     正在打开…
   </p>
   <div v-else class="flex h-dvh flex-col">
-    <header class="flex flex-wrap items-center gap-2 border-b border-default px-3 py-2">
-      <UButton to="/resumes" variant="ghost" color="neutral" icon="i-lucide-arrow-left" aria-label="返回我的简历" />
-      <UInput v-model="title" class="w-36 sm:w-56" :maxlength="100" aria-label="简历标题" placeholder="未命名简历" />
+    <header class="flex flex-wrap items-center gap-2 fluent-bar border-b border-default px-3 py-2">
+      <UButton to="/resumes" size="sm" variant="ghost" color="neutral" icon="i-lucide-arrow-left" aria-label="返回我的简历" />
+      <UInput v-model="title" size="sm" class="w-36 sm:w-56" :maxlength="100" aria-label="简历标题" placeholder="未命名简历" />
       <span class="text-xs text-muted" :class="{ 'text-error': status === 'error' || status === 'invalid' }" role="status" data-testid="save-status">{{ statusText }}</span>
       <div class="flex-1" />
-      <div v-if="document.locales.length > 1" class="flex rounded-md border border-default p-0.5" role="group" aria-label="编辑语言">
-        <UButton v-for="item in document.locales" :key="item" size="xs" color="neutral" :variant="locale === item ? 'solid' : 'ghost'" :label="item === 'zh' ? '中文' : 'English'" :aria-pressed="locale === item" @click="locale = item" />
+      <div v-if="document.locales.length > 1" class="flex rounded-[2px] border border-default bg-default p-0.5" role="group" aria-label="编辑语言">
+        <UButton v-for="item in document.locales" :key="item" size="xs" :color="locale === item ? 'primary' : 'neutral'" :variant="locale === item ? 'solid' : 'ghost'" :label="item === 'zh' ? '中文' : 'English'" :aria-pressed="locale === item" @click="locale = item" />
       </div>
-      <UButton variant="outline" color="neutral" icon="i-lucide-fold-vertical" label="智能一页" :disabled="!!fitResult || !pages" @click="fit" />
-      <UButton v-if="local" variant="outline" icon="i-lucide-cloud-upload" :label="user ? '存入账号' : '登录并存入账号'" :loading="uploading" @click="saveToCloud" />
-      <UButton v-else variant="outline" color="neutral" icon="i-lucide-share-2" label="分享" @click="sharing = true" />
-      <UButton variant="outline" color="neutral" label="保存" @click="saveNow" />
+      <UButton size="sm" variant="outline" color="neutral" icon="i-lucide-fold-vertical" label="智能一页" :disabled="!!fitResult || !pages" @click="fit" />
+      <UButton v-if="local" size="sm" variant="outline" icon="i-lucide-cloud-upload" :label="user ? '存入账号' : '登录并存入账号'" :loading="uploading" @click="saveToCloud" />
+      <UButton v-else size="sm" variant="outline" color="neutral" icon="i-lucide-share-2" label="分享" @click="sharing = true" />
+      <UButton size="sm" variant="outline" color="neutral" label="保存" @click="saveNow" />
       <UDropdownMenu :items="exportMenu">
-        <UButton label="导出" trailing-icon="i-lucide-chevron-down" />
+        <UButton size="sm" label="导出" trailing-icon="i-lucide-chevron-down" />
       </UDropdownMenu>
     </header>
     <p v-if="message" class="border-b border-default bg-error/10 px-4 py-2 text-sm text-error" role="alert">
@@ -182,14 +182,14 @@ async function resolve(choice: 'mine' | 'theirs' | 'copy') {
     </p>
 
     <div class="flex border-b border-default p-1 lg:hidden" role="group" aria-label="视图">
-      <UButton block class="flex-1" color="neutral" :variant="view === 'edit' ? 'soft' : 'ghost'" label="编辑" :aria-pressed="view === 'edit'" @click="view = 'edit'" />
-      <UButton block class="flex-1" color="neutral" :variant="view === 'preview' ? 'soft' : 'ghost'" label="预览" :aria-pressed="view === 'preview'" @click="view = 'preview'" />
+      <UButton block class="flex-1" size="sm" :color="view === 'edit' ? 'primary' : 'neutral'" :variant="view === 'edit' ? 'soft' : 'ghost'" label="编辑" :aria-pressed="view === 'edit'" @click="view = 'edit'" />
+      <UButton block class="flex-1" size="sm" :color="view === 'preview' ? 'primary' : 'neutral'" :variant="view === 'preview' ? 'soft' : 'ghost'" label="预览" :aria-pressed="view === 'preview'" @click="view = 'preview'" />
     </div>
 
     <div class="flex min-h-0 flex-1">
       <div class="min-h-0 w-full flex-col overflow-y-auto lg:flex lg:w-[46%] lg:max-w-2xl lg:flex-row lg:overflow-hidden" :class="view === 'edit' ? 'block' : 'hidden'">
         <EditorModuleList v-model:selected="selected" :document="document" :locale="locale" class="shrink-0 border-b border-default p-3 lg:w-48 lg:overflow-y-auto lg:border-r lg:border-b-0" />
-        <div class="min-w-0 flex-1 p-4 lg:overflow-y-auto">
+        <div class="fluent-bar min-w-0 flex-1 p-4 lg:overflow-y-auto lg:p-6">
           <EditorStyle v-if="selected === 'style' || !module" :document="document" :locale="locale" />
           <EditorModule v-else :key="module.id" :resume-id="id" :module="module" :locale="locale" :avatar-url="avatarUrl" />
         </div>

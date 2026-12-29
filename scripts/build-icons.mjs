@@ -48,11 +48,11 @@ writeFileSync('public/icon-maskable-512.png', await render(square(0.8), 512))
 writeFileSync('public/apple-touch-icon.png', await render(square(0.88), 180))
 writeFileSync('public/og.png', await render(`
   <style>
-    main { box-sizing: border-box; width: 1200px; height: 630px; padding: 0 96px; display: flex; align-items: center; gap: 64px; background: linear-gradient(135deg, #f5fafe, #cfe4f7); color: #242424; font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
+    main { box-sizing: border-box; width: 1200px; height: 630px; padding: 0 96px; display: flex; align-items: center; gap: 64px; background: #f3f2f1; color: #201f1e; font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
     main svg { width: 260px; height: 260px; flex: none }
     h1 { margin: 0; font-size: 72px; line-height: 1.2; white-space: nowrap }
-    p { margin: 20px 0 0; font-size: 36px; color: #424242 }
-    p + p { margin-top: 28px; font-size: 32px; color: #005a9e }
+    p { margin: 20px 0 0; font-size: 36px; color: #605e5c }
+    p + p { margin-top: 28px; font-size: 32px; color: #106ebe }
   </style>
   <main>${source}<div><h1>${BRAND.name}</h1><p>${BRAND.tagline}</p><p>${BRAND.slogan}</p></div></main>`, 1200, 630))
 await browser.close()

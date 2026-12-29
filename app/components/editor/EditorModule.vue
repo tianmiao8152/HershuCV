@@ -55,10 +55,10 @@ function remove(index: number) {
   <div v-else class="space-y-4">
     <EditorText label="模块标题" :value="module.title" :locale="locale" :maxlength="100" />
     <VueDraggable v-model="items" :animation="150" handle=".item-handle" class="space-y-3">
-      <section v-for="(item, index) in items" :key="item.id" class="rounded-lg border border-default bg-default" data-testid="item">
-        <div class="flex items-center gap-1 px-2 py-1.5">
+      <section v-for="(item, index) in items" :key="item.id" class="fluent-panel" data-testid="item">
+        <div class="flex items-center gap-1 px-2 py-1">
           <UIcon name="i-lucide-grip-vertical" class="item-handle size-4 shrink-0 cursor-grab text-muted" />
-          <button type="button" class="min-w-0 flex-1 truncate py-1 text-left text-sm font-medium" :class="{ 'text-muted line-through': !item.visible }" :aria-expanded="!collapsed.has(item.id)" @click="collapsed.has(item.id) ? collapsed.delete(item.id) : collapsed.add(item.id)">
+          <button type="button" class="min-w-0 flex-1 truncate py-1 text-left text-sm font-semibold" :class="{ 'text-muted line-through': !item.visible }" :aria-expanded="!collapsed.has(item.id)" @click="collapsed.has(item.id) ? collapsed.delete(item.id) : collapsed.add(item.id)">
             {{ titleOf(item) }}
           </button>
           <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-arrow-up" aria-label="上移条目" :disabled="index === 0" @click="move(index, -1)" />
@@ -67,11 +67,11 @@ function remove(index: number) {
           <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-copy" aria-label="复制条目" @click="duplicate(index)" />
           <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-trash-2" aria-label="删除条目" @click="remove(index)" />
         </div>
-        <div v-if="!collapsed.has(item.id)" class="border-t border-default p-3">
+        <div v-if="!collapsed.has(item.id)" class="border-t border-default p-4">
           <EditorItem :type="module.type" :item="item" :locale="locale" />
         </div>
       </section>
     </VueDraggable>
-    <UButton v-if="items.length < 100" variant="outline" icon="i-lucide-plus" label="添加条目" @click="items = [...items, createItem(module.type) as Item]" />
+    <UButton v-if="items.length < 100" size="sm" variant="outline" icon="i-lucide-plus" label="添加条目" @click="items = [...items, createItem(module.type) as Item]" />
   </div>
 </template>

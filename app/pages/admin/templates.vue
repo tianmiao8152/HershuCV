@@ -69,16 +69,16 @@ async function remove() {
       <p class="flex-1 text-sm text-muted">
         先在“我的简历”中做好内容，再发布为模板。四个自带模板随应用提供，不在此列表中。
       </p>
-      <UButton icon="i-lucide-plus" label="新建模板" @click="edit()" />
+      <UButton size="sm" icon="i-lucide-plus" label="新建模板" @click="edit()" />
     </div>
     <UAlert v-if="error" color="error" variant="subtle" :title="errorText(error)" />
-    <p v-if="data && !data.items.length" class="rounded-lg border border-dashed border-accented py-12 text-center text-muted">
+    <p v-if="data && !data.items.length" class="fluent-card px-6 py-12 text-center text-muted">
       还没有自定义模板
     </p>
-    <ul class="divide-y divide-default">
-      <li v-for="row in data?.items" :key="row.id" class="flex flex-wrap items-center gap-3 py-3" data-testid="template-row">
+    <ul v-if="data?.items.length" class="fluent-card divide-y divide-default px-6 py-2">
+      <li v-for="row in data.items" :key="row.id" class="flex flex-wrap items-center gap-3 py-3" data-testid="template-row">
         <div class="min-w-0 flex-1">
-          <p class="font-medium">
+          <p class="font-semibold">
             {{ row.title }} <UBadge size="sm" :color="row.published ? 'success' : 'neutral'" variant="subtle" :label="row.published ? '已发布' : '未发布'" />
           </p>
           <p class="text-sm text-muted">

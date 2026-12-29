@@ -36,34 +36,34 @@ async function save() {
 </script>
 
 <template>
-  <div class="space-y-10">
+  <div class="space-y-6">
     <UAlert v-if="error" color="error" variant="subtle" :title="errorText(error)" />
-    <form v-else class="max-w-xl space-y-5" @submit.prevent="save">
+    <form v-else class="fluent-card max-w-[640px] space-y-6 p-6" @submit.prevent="save">
       <USwitch v-model="form.allowRegistration" label="开放注册" :disabled="data?.registrationLocked" :description="data?.registrationLocked ? '已由环境变量 AUTH_ALLOW_REGISTRATION 关闭，此处无法开启。管理员邮箱不受限制。' : '默认关闭。关闭时只有管理员邮箱可以注册，邮箱和第三方登录都受限制；已有账号不受影响。'" />
       <UFormField label="公告" help="显示在页面顶部，留空则不显示。">
         <UTextarea v-model="form.announcement" class="w-full" :rows="3" :maxlength="500" />
       </UFormField>
       <UButton type="submit" label="保存设置" :loading="busy" />
     </form>
-    <section>
-      <h2 class="mb-3 font-medium">
+    <section class="fluent-card p-6">
+      <h2 class="mb-3 text-xl font-semibold">
         最近 50 条操作记录
       </h2>
       <p v-if="!audit?.items.length" class="text-sm text-muted">
         暂无记录
       </p>
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-2xl text-sm">
+        <table class="fluent-table min-w-2xl">
           <thead>
-            <tr class="border-b border-default text-left">
-              <th class="py-2">
+            <tr>
+              <th>
                 时间
               </th><th>管理员</th><th>操作</th><th>详情</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in audit.items" :key="row.id" class="border-b border-default align-top">
-              <td class="py-1.5 whitespace-nowrap">
+            <tr v-for="row in audit.items" :key="row.id" class="align-top">
+              <td class="whitespace-nowrap">
                 {{ formatTime(row.createdAt) }}
               </td><td>{{ row.admin ?? '已注销' }}</td><td>{{ ACTIONS[row.action] ?? row.action }}</td>
               <td class="break-all text-muted">

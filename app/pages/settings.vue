@@ -20,6 +20,14 @@ onMounted(async () => {
   if (accounts) hasPassword.value = accounts.some(account => account.providerId === 'credential')
 })
 
+/** 左侧导航；没有密码的账号不显示“修改密码” */
+const sections = computed(() => [
+  { id: 'profile', label: '个人资料' },
+  ...(hasPassword.value ? [{ id: 'password', label: '修改密码' }] : []),
+  { id: 'export', label: '导出个人数据' },
+  { id: 'delete', label: '注销账号' }
+])
+
 async function run(key: string, action: () => Promise<unknown>, success: string, describe: (error: unknown) => string = authErrorText) {
   busy.value = key
   try {
@@ -60,55 +68,64 @@ async function deleteAccount() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-xl space-y-10 px-4 py-8">
-    <h1 class="text-2xl font-semibold">
+  <UContainer class="py-8 lg:py-12">
+    <h1 class="text-heading">
       账号设置
     </h1>
-    <form class="space-y-4" @submit.prevent="saveName">
-      <h2 class="font-medium">
-        个人资料
-      </h2>
-      <p class="text-sm text-muted">
-        登录邮箱：{{ user?.email }}
-      </p>
-      <UFormField label="昵称">
-        <UInput v-model="name" class="w-full" required :maxlength="50" />
-      </UFormField>
-      <UButton type="submit" label="保存昵称" :disabled="!name.trim()" :loading="busy === 'name'" />
-    </form>
+    <div class="mt-6 grid gap-8 lg:grid-cols-[280px_minmax(0,640px)]">
+      <nav class="hidden lg:block" aria-label="设置分类">
+        <div class="sticky top-24 space-y-1">
+          <a v-for="item in sections" :key="item.id" :href="`#${item.id}`" class="fluent-nav-item block px-4 py-2">{{ item.label }}</a>
+        </div>
+      </nav>
+      <div class="space-y-6">
+        <form id="profile" class="fluent-card scroll-mt-24 space-y-4 p-6" @submit.prevent="saveName">
+          <h2 class="text-xl font-semibold">
+            个人资料
+          </h2>
+          <p class="text-sm text-muted">
+            登录邮箱：{{ user?.email }}
+          </p>
+          <UFormField label="昵称">
+            <UInput v-model="name" class="w-full" required :maxlength="50" />
+          </UFormField>
+          <UButton type="submit" label="保存昵称" :disabled="!name.trim()" :loading="busy === 'name'" />
+        </form>
 
-    <form v-if="hasPassword" class="space-y-4" @submit.prevent="savePassword">
-      <h2 class="font-medium">
-        修改密码
-      </h2>
-      <UFormField label="当前密码">
-        <UInput v-model="password.current" type="password" class="w-full" autocomplete="current-password" required />
-      </UFormField>
-      <UFormField label="新密码" help="至少 8 位">
-        <UInput v-model="password.next" type="password" class="w-full" autocomplete="new-password" required :minlength="8" :maxlength="128" />
-      </UFormField>
-      <UButton type="submit" label="修改密码" :loading="busy === 'password'" />
-    </form>
+        <form v-if="hasPassword" id="password" class="fluent-card scroll-mt-24 space-y-4 p-6" @submit.prevent="savePassword">
+          <h2 class="text-xl font-semibold">
+            修改密码
+          </h2>
+          <UFormField label="当前密码">
+            <UInput v-model="password.current" type="password" class="w-full" autocomplete="current-password" required />
+          </UFormField>
+          <UFormField label="新密码" help="至少 8 位">
+            <UInput v-model="password.next" type="password" class="w-full" autocomplete="new-password" required :minlength="8" :maxlength="128" />
+          </UFormField>
+          <UButton type="submit" label="修改密码" :loading="busy === 'password'" />
+        </form>
 
-    <section class="space-y-3">
-      <h2 class="font-medium">
-        导出个人数据
-      </h2>
-      <p class="text-sm text-muted">
-        下载账号资料、全部简历和分享设置。
-      </p>
-      <UButton variant="outline" label="下载数据" :loading="busy === 'export'" @click="exportData" />
-    </section>
+        <section id="export" class="fluent-card scroll-mt-24 space-y-3 p-6">
+          <h2 class="text-xl font-semibold">
+            导出个人数据
+          </h2>
+          <p class="text-sm text-muted">
+            下载账号资料、全部简历和分享设置。
+          </p>
+          <UButton variant="outline" label="下载数据" :loading="busy === 'export'" @click="exportData" />
+        </section>
 
-    <section class="space-y-3">
-      <h2 class="font-medium">
-        注销账号
-      </h2>
-      <p class="text-sm text-muted">
-        立即删除账号、全部简历、分享链接和头像，无法恢复。本机草稿不受影响。
-      </p>
-      <UButton color="error" variant="outline" label="注销账号" @click="deleting = true" />
-    </section>
+        <section id="delete" class="fluent-card scroll-mt-24 space-y-3 p-6">
+          <h2 class="text-xl font-semibold">
+            注销账号
+          </h2>
+          <p class="text-sm text-muted">
+            立即删除账号、全部简历、分享链接和头像，无法恢复。本机草稿不受影响。
+          </p>
+          <UButton color="error" variant="outline" label="注销账号" @click="deleting = true" />
+        </section>
+      </div>
+    </div>
 
     <UModal v-model:open="deleting" title="注销账号" description="账号和全部云端内容将被永久删除。">
       <template #body>
@@ -126,5 +143,5 @@ async function deleteAccount() {
         <UButton variant="ghost" color="neutral" label="取消" @click="deleting = false" />
       </template>
     </UModal>
-  </div>
+  </UContainer>
 </template>

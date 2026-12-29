@@ -23,8 +23,8 @@ function addLink() {
 <template>
   <div class="space-y-4">
     <div class="flex items-center gap-4">
-      <img v-if="avatarUrl" :src="avatarUrl" alt="头像" class="h-24 w-18 rounded border border-default object-cover">
-      <div v-else class="flex h-24 w-18 items-center justify-center rounded border border-dashed border-accented text-muted">
+      <img v-if="avatarUrl" :src="avatarUrl" alt="头像" class="h-24 w-18 rounded-[2px] border border-default object-cover">
+      <div v-else class="flex h-24 w-18 items-center justify-center rounded-[2px] border bg-default border-dashed border-accented text-muted">
         <UIcon name="i-lucide-user" class="size-8" />
       </div>
       <div class="flex flex-wrap gap-2">

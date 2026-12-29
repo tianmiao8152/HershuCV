@@ -21,12 +21,12 @@ useHead({ title: resume.title, titleTemplate: null, meta: [{ name: 'robots', con
 
 <template>
   <div class="min-h-dvh bg-elevated print:bg-white">
-    <header class="flex flex-wrap items-center gap-2 border-b border-default bg-default px-4 py-2 print:hidden">
-      <h1 class="min-w-0 flex-1 truncate font-medium">
+    <header class="flex flex-wrap items-center gap-2 fluent-bar border-b border-default px-4 py-3 print:hidden">
+      <h1 class="min-w-0 flex-1 truncate text-base font-semibold">
         {{ resume.title }}
       </h1>
       <template v-if="resume.document.locales.length > 1">
-        <UButton v-for="item in resume.document.locales" :key="item" size="sm" color="neutral" :variant="locale === item ? 'solid' : 'ghost'" :label="item === 'zh' ? '中文' : 'English'" :aria-pressed="locale === item" @click="locale = item" />
+        <UButton v-for="item in resume.document.locales" :key="item" size="sm" :color="locale === item ? 'primary' : 'neutral'" :variant="locale === item ? 'solid' : 'ghost'" :label="item === 'zh' ? '中文' : 'English'" :aria-pressed="locale === item" @click="locale = item" />
       </template>
       <UButton size="sm" variant="outline" color="neutral" icon="i-lucide-printer" label="打印" @click="print" />
     </header>

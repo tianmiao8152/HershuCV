@@ -122,53 +122,55 @@ async function social(provider: string) {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-sm px-4 py-12">
-    <h1 class="text-2xl font-semibold">
-      {{ mode === 'signup' && !options?.registration ? '注册管理员账号' : TITLES[mode] }}
-    </h1>
-    <UAlert v-if="notice" class="mt-4" color="success" variant="subtle" :title="notice" role="status" />
-    <UAlert v-if="error" class="mt-4" color="error" variant="subtle" :title="error" role="alert">
-      <template v-if="unverified" #actions>
-        <UButton size="xs" variant="outline" label="重新发送验证邮件" :loading="busy" @click="resend" />
-      </template>
-    </UAlert>
+  <div class="fluent-glow min-h-full px-4 py-12 lg:py-24">
+    <div class="fluent-card mx-auto w-full max-w-md p-6">
+      <h1 class="text-heading">
+        {{ mode === 'signup' && !options?.registration ? '注册管理员账号' : TITLES[mode] }}
+      </h1>
+      <UAlert v-if="notice" class="mt-4" color="success" variant="subtle" :title="notice" role="status" />
+      <UAlert v-if="error" class="mt-4" color="error" variant="subtle" :title="error" role="alert">
+        <template v-if="unverified" #actions>
+          <UButton size="xs" variant="outline" label="重新发送验证邮件" :loading="busy" @click="resend" />
+        </template>
+      </UAlert>
 
-    <form v-if="!user || mode === 'reset' || mode === 'verify'" class="mt-6 space-y-4" @submit.prevent="submit">
-      <p v-if="mode === 'verify'">
-        点击下面的按钮完成注册并登录。如果你没有注册过鹤书简历，请关闭此页。
+      <form v-if="!user || mode === 'reset' || mode === 'verify'" class="mt-6 space-y-4" @submit.prevent="submit">
+        <p v-if="mode === 'verify'">
+          点击下面的按钮完成注册并登录。如果你没有注册过鹤书简历，请关闭此页。
+        </p>
+        <p v-if="mode === 'signup' && !options?.registration">
+          本站暂未开放注册，只有站点配置的管理员邮箱可以注册。
+        </p>
+        <UFormField v-if="mode === 'signup'" label="昵称">
+          <UInput v-model="form.name" class="w-full" autocomplete="nickname" :maxlength="50" />
+        </UFormField>
+        <UFormField v-if="mode !== 'reset' && mode !== 'verify'" label="邮箱">
+          <UInput v-model="form.email" class="w-full" type="email" autocomplete="email" required />
+        </UFormField>
+        <UFormField v-if="mode !== 'forgot' && mode !== 'verify'" :label="mode === 'reset' ? '新密码' : '密码'" :help="mode === 'signin' ? undefined : '至少 8 位'">
+          <UInput v-model="form.password" class="w-full" type="password" :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'" :minlength="mode === 'signin' ? undefined : 8" :maxlength="128" required />
+        </UFormField>
+        <UButton block type="submit" :label="{ signin: '登录', signup: '注册', forgot: '发送重置邮件', reset: '保存新密码', verify: '完成验证' }[mode]" :loading="busy" />
+      </form>
+
+      <div class="mt-4 flex justify-between">
+        <UButton v-if="mode !== 'signin'" variant="link" class="px-0" label="返回登录" @click="change('signin')" />
+        <template v-else>
+          <UButton v-if="options?.registration" variant="link" class="px-0" label="注册账号" @click="change('signup')" />
+          <UButton v-else-if="options?.adminRegistration" variant="link" class="px-0" label="注册管理员账号" @click="change('signup')" />
+          <span v-else class="text-muted">本站暂未开放注册</span>
+          <UButton v-if="options?.passwordReset" variant="link" class="px-0" label="忘记密码" @click="change('forgot')" />
+        </template>
+      </div>
+
+      <div v-if="mode !== 'reset' && mode !== 'verify' && (options?.github || options?.oauth)" class="mt-6 space-y-2">
+        <USeparator label="或" />
+        <UButton v-if="options.github" block variant="outline" color="neutral" label="使用 GitHub 登录" :disabled="busy" @click="social('github')" />
+        <UButton v-if="options.oauth" block variant="outline" color="neutral" :label="`使用 ${options.oauth.name} 登录`" :disabled="busy" @click="social(options.oauth.providerId)" />
+      </div>
+      <p class="mt-6 border-t border-default pt-4 text-sm text-muted">
+        不登录也可以<NuxtLink to="/resumes" class="underline">直接制作简历</NuxtLink>，内容保存在本机。
       </p>
-      <p v-if="mode === 'signup' && !options?.registration">
-        本站暂未开放注册，只有站点配置的管理员邮箱可以注册。
-      </p>
-      <UFormField v-if="mode === 'signup'" label="昵称">
-        <UInput v-model="form.name" class="w-full" autocomplete="nickname" :maxlength="50" />
-      </UFormField>
-      <UFormField v-if="mode !== 'reset' && mode !== 'verify'" label="邮箱">
-        <UInput v-model="form.email" class="w-full" type="email" autocomplete="email" required />
-      </UFormField>
-      <UFormField v-if="mode !== 'forgot' && mode !== 'verify'" :label="mode === 'reset' ? '新密码' : '密码'" :help="mode === 'signin' ? undefined : '至少 8 位'">
-        <UInput v-model="form.password" class="w-full" type="password" :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'" :minlength="mode === 'signin' ? undefined : 8" :maxlength="128" required />
-      </UFormField>
-      <UButton block type="submit" :label="{ signin: '登录', signup: '注册', forgot: '发送重置邮件', reset: '保存新密码', verify: '完成验证' }[mode]" :loading="busy" />
-    </form>
-
-    <div class="mt-4 flex justify-between text-sm">
-      <UButton v-if="mode !== 'signin'" variant="link" class="px-0" label="返回登录" @click="change('signin')" />
-      <template v-else>
-        <UButton v-if="options?.registration" variant="link" class="px-0" label="注册账号" @click="change('signup')" />
-        <UButton v-else-if="options?.adminRegistration" variant="link" class="px-0" label="注册管理员账号" @click="change('signup')" />
-        <span v-else class="text-muted">本站暂未开放注册</span>
-        <UButton v-if="options?.passwordReset" variant="link" class="px-0" label="忘记密码" @click="change('forgot')" />
-      </template>
     </div>
-
-    <div v-if="mode !== 'reset' && mode !== 'verify' && (options?.github || options?.oauth)" class="mt-6 space-y-2">
-      <USeparator label="或" />
-      <UButton v-if="options.github" block variant="outline" color="neutral" label="使用 GitHub 登录" :disabled="busy" @click="social('github')" />
-      <UButton v-if="options.oauth" block variant="outline" color="neutral" :label="`使用 ${options.oauth.name} 登录`" :disabled="busy" @click="social(options.oauth.providerId)" />
-    </div>
-    <p class="mt-8 text-sm text-muted">
-      不登录也可以<NuxtLink to="/resumes" class="underline">直接制作简历</NuxtLink>，内容保存在本机。
-    </p>
   </div>
 </template>

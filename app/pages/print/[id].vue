@@ -19,7 +19,6 @@ const unsupported = ref(false)
 const ready = ref(false)
 let printed = false
 
-// 浏览器用页面标题作为 PDF 的默认文件名
 // 浏览器用页面标题作为 PDF 的默认文件名，因此不加站点名
 useHead({ title: () => resume.value?.title ?? '打印简历', titleTemplate: null })
 
@@ -50,12 +49,12 @@ function onPaginated() {
 
 <template>
   <div class="min-h-dvh bg-elevated print:bg-white">
-    <div class="flex flex-wrap items-center justify-center gap-3 border-b border-default bg-default p-3 text-sm print:hidden">
+    <div class="flex flex-wrap items-center justify-center gap-3 fluent-bar border-b border-default p-3 text-sm print:hidden">
       <template v-if="unsupported">
         <span role="alert">微信内无法打印，请点右上角“在浏览器打开”，或改用电脑上的 Chrome / Edge。</span>
       </template>
       <template v-else>
-        <UButton label="打印 / 存为 PDF" icon="i-lucide-printer" :disabled="!ready" @click="print" />
+        <UButton size="sm" label="打印 / 存为 PDF" icon="i-lucide-printer" :disabled="!ready" @click="print" />
         <span class="text-muted">在打印窗口的“目标打印机”中选择“另存为 PDF”，边距选“默认”，并勾选“背景图形”。</span>
       </template>
     </div>

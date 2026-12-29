@@ -49,22 +49,24 @@ const sections = [
 </script>
 
 <template>
-  <UContainer class="max-w-3xl py-10">
-    <h1 class="text-2xl font-semibold">
+  <UContainer class="max-w-3xl py-8 lg:py-12">
+    <h1 class="text-heading">
       隐私政策
     </h1>
     <p class="mt-2 text-sm text-muted">
       更新日期：2026 年 12 月 29 日
     </p>
-    <section v-for="section in sections" :key="section.title" class="mt-8">
-      <h2 class="text-lg font-semibold">
-        {{ section.title }}
-      </h2>
-      <ul class="mt-3 list-disc space-y-2 pl-5 leading-7">
-        <li v-for="item in section.items" :key="item">
-          {{ item }}
-        </li>
-      </ul>
-    </section>
+    <div class="fluent-card mt-6 space-y-8 p-6">
+      <section v-for="section in sections" :key="section.title">
+        <h2 class="text-xl font-semibold">
+          {{ section.title }}
+        </h2>
+        <ul class="mt-3 list-disc space-y-2 pl-5">
+          <li v-for="item in section.items" :key="item">
+            {{ item }}
+          </li>
+        </ul>
+      </section>
+    </div>
   </UContainer>
 </template>

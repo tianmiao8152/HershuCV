@@ -96,12 +96,12 @@ async function submit() {
           ref="canvas"
           :width="WIDTH * OUTPUT"
           :height="HEIGHT * OUTPUT"
-          class="h-80 w-60 cursor-move touch-none rounded border border-default"
+          class="h-80 w-60 cursor-move touch-none rounded-[2px] border border-default"
           @pointerdown="($event.target as HTMLElement).setPointerCapture($event.pointerId)"
           @pointermove="drag"
         />
         <USlider v-if="image" v-model="zoom" :min="1" :max="4" :step="0.05" class="w-60" aria-label="缩放" />
-        <UButton variant="outline" :label="image ? '重新选择' : '选择图片'" @click="file?.click()" />
+        <UButton size="sm" variant="outline" :label="image ? '重新选择' : '选择图片'" @click="file?.click()" />
         <p v-if="error" class="text-sm text-error" role="alert">
           {{ error }}
         </p>

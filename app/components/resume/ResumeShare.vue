@@ -71,7 +71,7 @@ async function copy() {
       <p v-if="loading" class="text-muted">
         正在读取…
       </p>
-      <div v-else class="space-y-5">
+      <div v-else class="space-y-6">
         <USwitch v-model="share.enabled" label="开启分享" />
         <UFormField label="分享的语言">
           <USelect v-model="share.locale" class="w-full" :items="[{ label: '中文和英文', value: 'both' }, { label: '仅中文', value: 'zh' }, { label: '仅英文', value: 'en' }]" />
@@ -82,7 +82,7 @@ async function copy() {
         </UFormField>
         <div v-if="link && share.enabled" class="flex gap-2">
           <UInput ref="input" :model-value="link" readonly class="flex-1" aria-label="分享链接" />
-          <UButton variant="outline" label="复制" @click="copy" />
+          <UButton size="sm" variant="outline" label="复制" @click="copy" />
         </div>
         <p v-if="error" class="text-sm text-error" role="alert">
           {{ error }}

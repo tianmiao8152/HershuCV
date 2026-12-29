@@ -55,8 +55,7 @@ const actions = (module: ResumeModule, index: number) => [[
   <nav aria-label="简历模块" class="space-y-1">
     <button
       type="button"
-      class="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-elevated"
-      :class="{ 'bg-elevated font-medium text-primary': selected === 'style' }"
+      class="flex w-full items-center gap-2 fluent-nav-item px-3 py-2 text-sm"
       :aria-current="selected === 'style' || undefined"
       @click="selected = 'style'"
     >
@@ -66,15 +65,15 @@ const actions = (module: ResumeModule, index: number) => [[
       <div
         v-for="(module, index) in document.modules"
         :key="module.id"
-        class="group flex items-center rounded-md hover:bg-elevated"
-        :class="{ 'bg-elevated': selected === module.id }"
+        class="fluent-nav-item group flex items-center"
+        :class="{ 'is-current': selected === module.id }"
         data-testid="module"
       >
-        <UIcon name="i-lucide-grip-vertical" class="module-handle ml-1 size-4 shrink-0 cursor-grab text-muted" />
+        <UIcon name="i-lucide-grip-vertical" class="module-handle ml-2 size-4 shrink-0 cursor-grab text-muted" />
         <button
           type="button"
           class="min-w-0 flex-1 truncate px-2 py-2 text-left text-sm"
-          :class="{ 'font-medium text-primary': selected === module.id, 'text-muted line-through': !module.visible }"
+          :class="{ 'text-muted line-through': !module.visible }"
           :aria-current="selected === module.id || undefined"
           @click="selected = module.id"
         >

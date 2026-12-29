@@ -1,0 +1,221 @@
+/*
+ * 流利设计（StyleKit fluent-design）的设计变量与组件样式，逐项对照见 docs/界面规范.md。
+ * 只作用于应用界面；简历纸张的样式在 resume.css，两者互不引用。
+ */
+
+@theme static {
+  --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  /* 界面只用 400 和 600 两档字重 */
+  --font-weight-medium: 600;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.55;
+  --text-base: 16px;
+  --text-base--line-height: 1.55;
+  --text-xl: 20px;
+  --text-xl--line-height: 1.35;
+  --text-heading: 28px;
+  --text-heading--line-height: 1.2;
+  --text-heading--font-weight: 600;
+  --text-heading-lg: 40px;
+  --text-heading-lg--line-height: 1.15;
+  --text-heading-lg--font-weight: 600;
+  --text-display: 68px;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -.01em;
+  --text-display--font-weight: 600;
+
+  --color-fluent-50: #f3f9fd;
+  --color-fluent-100: #e5f1fb;
+  --color-fluent-200: #c7e0f4;
+  --color-fluent-300: #9bc9ed;
+  --color-fluent-400: #4ba0e1;
+  --color-fluent-500: #0078d4;
+  --color-fluent-600: #106ebe;
+  --color-fluent-700: #005a9e;
+  --color-fluent-800: #004578;
+  --color-fluent-900: #003155;
+  --color-fluent-950: #001f38;
+}
+
+:root {
+  --fluent-blue: #0078d4;
+  --fluent-deep-blue: #106ebe;
+  --fluent-page: #f3f2f1;
+  --fluent-stroke: #d1d1d1;
+  /* 输入框底线、开关和复选框边框：与白底对比度不低于 3:1 */
+  --fluent-stroke-strong: #8a8886;
+  --fluent-acrylic: rgb(255 255 255 / .7);
+  --fluent-acrylic-hover: rgb(255 255 255 / .85);
+  --fluent-shadow-card: 0 2px 4px rgb(0 0 0 / .04), 0 8px 16px rgb(0 0 0 / .08);
+  --fluent-shadow-card-hover: 0 4px 8px rgb(0 0 0 / .06), 0 16px 32px rgb(0 0 0 / .14);
+  --fluent-shadow-flyout: 0 8px 24px rgb(0 0 0 / .12);
+
+  --ui-container: 1200px;
+  --ui-radius: 4px;
+  --ui-primary: var(--fluent-blue);
+  --ui-error: #e81123;
+  --ui-success: #00cc6a;
+  --ui-warning: #ffb900;
+  --ui-text: #201f1e;
+  --ui-text-highlighted: #201f1e;
+  --ui-text-toned: #323130;
+  --ui-text-muted: #605e5c;
+  --ui-text-dimmed: #6b6967;
+  --ui-bg: #fff;
+  --ui-bg-muted: #faf9f8;
+  --ui-bg-elevated: var(--fluent-page);
+  --ui-bg-accented: #e1dfdd;
+  --ui-bg-inverted: #201f1e;
+  --ui-border: var(--fluent-stroke);
+  --ui-border-muted: #edebe9;
+  --ui-border-accented: var(--fluent-stroke-strong);
+}
+
+body {
+  background: var(--fluent-page);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* 状态色原值用于填充和图标；作为文字时对比度不足，改用同色相的深色 */
+.text-primary { color: var(--fluent-deep-blue); }
+/* 浅蓝底上再深一档 */
+.text-primary.bg-primary\/10 { color: #005a9e; }
+.text-error { color: #c50f1f; }
+.text-success { color: #0e700e; }
+.text-warning { color: #835c00; }
+
+/* ---------- 焦点环 ---------- */
+:focus-visible {
+  outline: 2px solid var(--fluent-blue) !important;
+  outline-offset: 2px !important;
+}
+/* 浮层打开时焦点先落在容器上，容器本身不可操作 */
+:is([role="dialog"], [role="menu"], [role="listbox"]):focus-visible { outline: none !important; }
+
+/* ---------- 按钮 ---------- */
+.fluent-button {
+  border-radius: 2px;
+  transition: background-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out, translate 150ms ease-out, scale 150ms ease-out;
+}
+.fluent-button:active:not(:disabled, [aria-disabled="true"]) { scale: .97; }
+.fluent-accent {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 2px 4px var(--accent-shadow);
+  color: #fff;
+}
+.fluent-accent-primary { --accent: #0078d4; --accent-hover: #106ebe; --accent-shadow: rgb(0 120 212 / .3); --accent-shadow-hover: rgb(0 120 212 / .4); }
+.fluent-accent-error { --accent: #e81123; --accent-hover: #c50f1f; --accent-shadow: rgb(232 17 35 / .3); --accent-shadow-hover: rgb(232 17 35 / .4); }
+.fluent-accent:hover:not(:disabled, [aria-disabled="true"]) {
+  translate: 0 -2px;
+  background: var(--accent-hover);
+  box-shadow: inset 0 0 0 1px var(--accent-hover), 0 4px 8px var(--accent-shadow-hover);
+}
+.fluent-accent:active:not(:disabled, [aria-disabled="true"]) { translate: none; box-shadow: inset 0 0 0 1px var(--accent-hover); }
+.fluent-accent:is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
+
+/* ---------- 输入 ---------- */
+/* 描边和底部强调线都用内阴影绘制，聚焦时不改变尺寸 */
+.fluent-input {
+  --line: var(--fluent-stroke);
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: inset 0 -1px 0 var(--fluent-stroke-strong), inset 0 0 0 1px var(--line);
+  transition: box-shadow 150ms ease-out;
+}
+.fluent-input:is(:focus, [data-state="open"]) { --line: var(--fluent-blue); box-shadow: inset 0 -2px 0 var(--line), inset 0 0 0 1px var(--line); }
+.fluent-input[aria-invalid="true"] { --line: #e81123; box-shadow: inset 0 -2px 0 var(--line), inset 0 0 0 1px var(--line); }
+.fluent-input:disabled { background: var(--fluent-page); }
+
+/* ---------- 材质 ---------- */
+.fluent-card, .fluent-bar { background: var(--fluent-acrylic); backdrop-filter: blur(20px); }
+.fluent-card {
+  border: 1px solid rgb(255 255 255 / .3);
+  border-radius: 8px;
+  box-shadow: var(--fluent-shadow-card);
+}
+.fluent-card-hover { transition: background-color 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out, translate 200ms ease-out; }
+.fluent-card-hover:hover {
+  translate: 0 -4px;
+  border-color: rgb(255 255 255 / .5);
+  background: var(--fluent-acrylic-hover);
+  box-shadow: var(--fluent-shadow-card-hover);
+}
+/* 亚克力面板内的分组用实色白底，避免材质叠加 */
+.fluent-panel { border: 1px solid var(--fluent-stroke); border-radius: 8px; background: #fff; }
+.fluent-tile {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--fluent-blue);
+  color: #fff;
+}
+.fluent-flyout {
+  border: 1px solid rgb(255 255 255 / .4);
+  border-radius: 8px;
+  background: rgb(255 255 255 / .85);
+  box-shadow: var(--fluent-shadow-flyout);
+  backdrop-filter: blur(30px);
+}
+.fluent-flyout-item::before { border-radius: 4px; transition: none; }
+.fluent-flyout-item:is([data-highlighted], [data-state="open"]):not([data-disabled])::before { background: rgb(255 255 255 / .5); box-shadow: inset 3px 0 0 var(--fluent-blue); }
+.fluent-flyout-item:focus-visible { outline-offset: -2px !important; }
+.fluent-dialog { border-radius: 8px; background: #fff; box-shadow: var(--fluent-shadow-card-hover); }
+
+/* Nuxt 顶部加载条默认过渡 400ms，压到规范上限以内 */
+.nuxt-loading-indicator { transition-duration: 100ms, 200ms, 200ms !important; }
+
+/* ---------- 导航 ---------- */
+.fluent-nav-item { position: relative; border-radius: 4px; transition: background-color 150ms ease-out; }
+.fluent-nav-item:hover { background: rgb(255 255 255 / .5); }
+.fluent-nav-item:is([aria-current], .is-current) { background: #fff; font-weight: 600; }
+.fluent-nav-item:is([aria-current], .is-current)::before {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--fluent-blue);
+  content: "";
+}
+
+/* 首屏背后的柔和光斑，让亚克力材质有可透出的内容 */
+.fluent-glow {
+  background:
+    radial-gradient(40rem 28rem at 85% 10%, rgb(0 120 212 / .16), transparent 70%),
+    radial-gradient(32rem 24rem at 5% 90%, rgb(0 120 212 / .1), transparent 70%);
+}
+
+.fluent-table { width: 100%; text-align: left; }
+.fluent-table :is(th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ui-border-muted); }
+.fluent-table th { color: var(--ui-text-muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+
+/* ---------- 无障碍 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .fluent-card, .fluent-bar, .fluent-flyout { background: #fff; backdrop-filter: none; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .fluent-card, .fluent-bar, .fluent-flyout { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .fluent-accent:hover, .fluent-card-hover:hover { translate: none !important; }
+  .fluent-button:active { scale: none !important; }
+}
+
+/* 界面底色不进入打印内容 */
+@media print {
+  html, body { background: #fff; }
+}

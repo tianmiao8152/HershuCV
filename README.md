@@ -11,7 +11,7 @@
 [在线使用](https://cv.tianmiao.fun) · [自部署](docs/自部署.md) · [反馈问题](https://github.com/tianmiao8152/HershuCV/issues)
 
 [![CI](https://github.com/tianmiao8152/HershuCV/actions/workflows/ci.yml/badge.svg)](https://github.com/tianmiao8152/HershuCV/actions/workflows/ci.yml)
-[![许可证：GPL v3](https://img.shields.io/badge/license-GPL--3.0-0f6cbd)](LICENSE)
+[![许可证：GPL v3](https://img.shields.io/badge/license-GPL--3.0-0078d4)](LICENSE)
 
 </div>
 
@@ -100,6 +100,7 @@ npm run build && npm run test:e2e
 - [工程基础](docs/工程基础.md)：目录、数据库迁移、自动化检查
 - [接口与认证](docs/接口与认证.md)
 - [编辑器与打印](docs/编辑器与打印.md)
+- [界面规范](docs/界面规范.md)
 - [产品方案](docs/方案.md)与[完成情况](docs/方案对照.md)
 
 ## 许可证

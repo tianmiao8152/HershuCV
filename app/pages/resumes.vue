@@ -128,15 +128,15 @@ const groups = computed(() => [
 </script>
 
 <template>
-  <UContainer class="py-8">
-    <div class="flex flex-wrap items-center gap-2">
-      <h1 class="flex-1 text-2xl font-semibold">
+  <UContainer class="py-8 lg:py-12">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="w-full text-heading sm:w-auto sm:flex-1">
         我的简历
       </h1>
       <input ref="fileInput" type="file" accept="application/json,.json" class="hidden" data-testid="import-file" @change="onFile">
-      <UButton variant="outline" color="neutral" label="导入 JSON" @click="fileInput?.click()" />
-      <UButton variant="outline" color="neutral" to="/templates" label="从模板新建" />
-      <UButton icon="i-lucide-plus" label="新建空白简历" :loading="creating" @click="create('未命名简历', createEmptyDocument())" />
+      <UButton size="sm" variant="outline" color="neutral" label="导入 JSON" @click="fileInput?.click()" />
+      <UButton size="sm" variant="outline" color="neutral" to="/templates" label="从模板新建" />
+      <UButton size="sm" icon="i-lucide-plus" label="新建空白简历" :loading="creating" @click="create('未命名简历', createEmptyDocument())" />
     </div>
     <UAlert v-if="failure" class="mt-4" color="error" variant="subtle" :title="failure" />
     <UAlert v-if="!loading && !user" class="mt-4" color="neutral" variant="subtle" title="当前未登录，简历只保存在这个浏览器中" description="清除浏览器数据会丢失草稿。登录后可以存入账号，并在其他设备继续编辑。">
@@ -150,18 +150,18 @@ const groups = computed(() => [
     </p>
     <section v-for="group in groups" v-else :key="group.key" class="mt-8" :aria-label="group.title">
       <div class="mb-3 flex items-center gap-3">
-        <h2 class="font-medium">
+        <h2 class="text-xl font-semibold">
           {{ group.title }}
         </h2>
         <UButton v-if="group.local && user" size="xs" variant="outline" label="导入到账号" @click="openImport" />
       </div>
-      <p v-if="!group.items.length" class="rounded-lg border border-dashed border-accented py-12 text-center text-muted">
+      <p v-if="!group.items.length" class="fluent-card px-6 py-12 text-center text-muted">
         还没有简历，可以新建空白简历或从模板开始。
       </p>
-      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <li v-for="item in group.items" :key="item.id" class="rounded-lg border border-default p-4" data-testid="resume-card">
+      <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="item in group.items" :key="item.id" class="fluent-card fluent-card-hover p-6" data-testid="resume-card">
           <div class="flex items-start gap-2">
-            <NuxtLink :to="`/editor/${item.id}`" class="min-w-0 flex-1 truncate font-medium hover:underline">{{ item.title }}</NuxtLink>
+            <NuxtLink :to="`/editor/${item.id}`" class="min-w-0 flex-1 truncate text-base font-semibold hover:underline">{{ item.title }}</NuxtLink>
             <UBadge v-if="item.shareEnabled" size="sm" variant="subtle" label="分享中" />
           </div>
           <p class="mt-1 text-sm text-muted">

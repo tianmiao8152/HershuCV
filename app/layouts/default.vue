@@ -27,28 +27,28 @@ async function logout() {
 
 <template>
   <div class="flex min-h-dvh flex-col">
-    <header class="sticky top-0 z-20 border-b border-default bg-default">
-      <UContainer class="flex h-14 items-center gap-1 sm:gap-2">
-        <NuxtLink to="/" class="mr-1 flex shrink-0 items-center gap-2 text-lg font-semibold sm:mr-3" :aria-label="`${BRAND.name} 首页`">
+    <header class="fluent-bar sticky top-0 z-20 border-b border-default">
+      <UContainer class="flex h-16 items-center gap-1 sm:gap-2">
+        <NuxtLink to="/" class="mr-1 flex shrink-0 items-center gap-2 text-xl font-semibold sm:mr-3" :aria-label="`${BRAND.name} 首页`">
           <img src="/favicon.svg" alt="" width="28" height="28">
-          <span class="hidden min-[26rem]:inline">{{ BRAND.shortName }}<span class="ml-1.5 hidden text-base font-normal text-muted md:inline">HershuCV</span></span>
+          <span class="hidden min-[26rem]:inline">{{ BRAND.shortName }}<span class="ml-2 hidden text-base font-normal text-muted md:inline">HershuCV</span></span>
         </NuxtLink>
-        <UButton to="/templates" variant="ghost" color="neutral" label="模板" />
-        <UButton to="/resumes" variant="ghost" color="neutral" label="我的简历" />
+        <UButton to="/templates" size="sm" variant="ghost" color="neutral" label="模板" />
+        <UButton to="/resumes" size="sm" variant="ghost" color="neutral" label="我的简历" />
         <div class="flex-1" />
         <UDropdownMenu v-if="user" :items="menu">
-          <UButton variant="ghost" color="neutral" icon="i-lucide-circle-user" :label="user.name" :ui="{ label: 'hidden max-w-32 truncate sm:inline' }" aria-label="账号菜单" />
+          <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-circle-user" :label="user.name" :ui="{ label: 'hidden max-w-32 truncate sm:inline' }" aria-label="账号菜单" />
         </UDropdownMenu>
-        <UButton v-else-if="loaded" to="/login" variant="outline" label="登录" />
+        <UButton v-else-if="loaded" to="/login" size="sm" variant="outline" label="登录" />
       </UContainer>
     </header>
-    <p v-if="site?.announcement" class="border-b border-default bg-elevated px-4 py-2 text-center text-sm whitespace-pre-line" role="status">
+    <p v-if="site?.announcement" class="border-b border-default bg-default px-4 py-2 text-center text-sm whitespace-pre-line" role="status">
       {{ site.announcement }}
     </p>
     <main class="flex-1">
       <slot />
     </main>
-    <footer class="border-t border-default py-6 text-center text-sm text-muted">
+    <footer class="border-t border-default px-4 py-8 text-center text-sm text-muted">
       <p class="mb-2">
         {{ BRAND.name }} · {{ BRAND.slogan }}
       </p>

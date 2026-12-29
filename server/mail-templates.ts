@@ -18,7 +18,7 @@ export function escapeHtml(value: string): string {
 
 function button(url: string, label: string) {
   const safe = escapeHtml(url)
-  return `<p style="margin:24px 0"><a href="${safe}" style="display:inline-block;padding:10px 20px;border-radius:6px;background:#0f6cbd;color:#fff;text-decoration:none">${escapeHtml(label)}</a></p>`
+  return `<p style="margin:24px 0"><a href="${safe}" style="display:inline-block;padding:10px 20px;border-radius:2px;background:#0078d4;color:#fff;text-decoration:none">${escapeHtml(label)}</a></p>`
 }
 
 export function verificationEmail(options: { name: string, url: string }): MailContent {

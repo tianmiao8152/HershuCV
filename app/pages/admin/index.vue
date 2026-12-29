@@ -26,12 +26,12 @@ const cards = computed(() => data.value
 <template>
   <UAlert v-if="error" color="error" variant="subtle" :title="errorText(error)" />
   <div v-else-if="data" class="space-y-8">
-    <dl class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-      <div v-for="[label, value, note] in cards" :key="label" class="rounded-lg border border-default p-4">
+    <dl class="grid grid-cols-2 gap-4 md:grid-cols-3">
+      <div v-for="[label, value, note] in cards" :key="label" class="fluent-card p-6">
         <dt class="text-sm text-muted">
           {{ label }}
         </dt>
-        <dd class="mt-1 text-2xl font-semibold tabular-nums">
+        <dd class="mt-1 text-heading tabular-nums">
           {{ value }}
         </dd>
         <dd class="text-xs text-muted">
@@ -39,22 +39,22 @@ const cards = computed(() => data.value
         </dd>
       </div>
     </dl>
-    <section>
-      <h2 class="mb-3 font-medium">
+    <section class="fluent-card p-6">
+      <h2 class="mb-3 text-xl font-semibold">
         最近 14 天新增（UTC 日期）
       </h2>
       <div class="overflow-x-auto">
-        <table class="w-full max-w-lg text-sm">
+        <table class="fluent-table max-w-lg">
           <thead>
-            <tr class="border-b border-default text-left">
-              <th class="py-2">
+            <tr>
+              <th>
                 日期
               </th><th>用户</th><th>简历</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in data.trend.toReversed()" :key="row.day" class="border-b border-default tabular-nums">
-              <td class="py-1.5">
+            <tr v-for="row in data.trend.toReversed()" :key="row.day" class="tabular-nums">
+              <td>
                 {{ row.day }}
               </td><td>{{ row.users }}</td><td>{{ row.resumes }}</td>
             </tr>

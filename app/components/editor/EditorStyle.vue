@@ -44,7 +44,7 @@ function clearOverrides() {
 <template>
   <div class="space-y-6">
     <fieldset>
-      <legend class="mb-2 text-sm font-medium">
+      <legend class="mb-2 text-sm font-semibold">
         版式
       </legend>
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -52,7 +52,8 @@ function clearOverrides() {
           v-for="template in RESUME_TEMPLATES"
           :key="template"
           block
-          color="neutral"
+          size="sm"
+          :color="document.template === template ? 'primary' : 'neutral'"
           :variant="document.template === template ? 'solid' : 'outline'"
           :label="TEMPLATE_NAMES[template]"
           :aria-pressed="document.template === template"
@@ -62,7 +63,7 @@ function clearOverrides() {
     </fieldset>
 
     <fieldset>
-      <legend class="mb-2 text-sm font-medium">
+      <legend class="mb-2 text-sm font-semibold">
         简历语言
       </legend>
       <div class="flex gap-6">
@@ -84,7 +85,7 @@ function clearOverrides() {
     </UAlert>
 
     <fieldset>
-      <legend class="mb-2 text-sm font-medium">
+      <legend class="mb-2 text-sm font-semibold">
         主题色
       </legend>
       <div class="flex flex-wrap items-center gap-2">
@@ -92,22 +93,22 @@ function clearOverrides() {
           v-for="color in COLORS"
           :key="color"
           type="button"
-          class="size-7 rounded-full border-2 outline-offset-2"
-          :class="style.themeColor === color ? 'border-inverted' : 'border-transparent'"
+          class="size-8 rounded-full border-2 ring-inset"
+          :class="style.themeColor === color ? 'border-white ring-2 ring-offset-0 ring-(--fluent-blue)' : 'border-white'"
           :style="{ backgroundColor: color }"
           :aria-label="`主题色 ${color}`"
           :aria-pressed="style.themeColor === color"
           @click="set('themeColor', color)"
         />
-        <input type="color" class="h-8 w-10" aria-label="自定义主题色" :value="style.themeColor" @input="set('themeColor', ($event.target as HTMLInputElement).value)">
+        <input type="color" class="h-8 w-12 cursor-pointer" aria-label="自定义主题色" :value="style.themeColor" @input="set('themeColor', ($event.target as HTMLInputElement).value)">
       </div>
     </fieldset>
-    <label v-if="document.template === 'creative'" class="flex items-center gap-3 text-sm font-medium">
+    <label v-if="document.template === 'creative'" class="flex items-center gap-3 text-sm font-semibold">
       侧边栏颜色
-      <input type="color" class="h-8 w-10" :value="style.sidebarColor" @input="set('sidebarColor', ($event.target as HTMLInputElement).value)">
+      <input type="color" class="h-8 w-12 cursor-pointer" :value="style.sidebarColor" @input="set('sidebarColor', ($event.target as HTMLInputElement).value)">
     </label>
 
-    <div class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+    <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2">
       <div v-for="item in sliders" :key="item.key">
         <div class="mb-2 flex justify-between text-sm">
           <span>{{ item.label }}</span><span class="tabular-nums text-muted">{{ style[item.key] }}{{ item.unit }}</span>

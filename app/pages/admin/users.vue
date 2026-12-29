@@ -40,21 +40,21 @@ async function apply() {
   <div class="space-y-4">
     <form class="flex max-w-md gap-2" @submit.prevent="search">
       <UInput v-model="input" class="flex-1" placeholder="搜索邮箱或昵称" aria-label="搜索邮箱或昵称" />
-      <UButton type="submit" variant="outline" label="搜索" />
+      <UButton type="submit" size="sm" variant="outline" label="搜索" />
     </form>
     <UAlert v-if="error" color="error" variant="subtle" :title="errorText(error)" />
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-3xl text-sm">
+    <div class="fluent-card overflow-x-auto p-6">
+      <table class="fluent-table min-w-3xl">
         <thead>
-          <tr class="border-b border-default text-left">
-            <th class="py-2">
+          <tr>
+            <th>
               用户
-            </th><th>状态</th><th>简历数</th><th>注册时间</th><th />
+            </th><th>状态</th><th>简历数</th><th>注册时间</th><th><span class="sr-only">操作</span></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in data?.items" :key="row.id" class="border-b border-default" data-testid="user-row">
-            <td class="py-2">
+          <tr v-for="row in data?.items" :key="row.id" data-testid="user-row">
+            <td>
               {{ row.name }}<br><span class="text-muted">{{ row.email }}</span>
             </td>
             <td class="space-x-1">

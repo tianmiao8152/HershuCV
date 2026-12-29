@@ -51,7 +51,7 @@ export default defineNuxtConfig({
         { name: 'description', content: BRAND.description },
         { name: 'application-name', content: BRAND.name },
         { name: 'apple-mobile-web-app-title', content: BRAND.shortName },
-        { name: 'theme-color', content: '#0f6cbd' },
+        { name: 'theme-color', content: '#0078d4' },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'zh_CN' },
         { property: 'og:site_name', content: BRAND.name },

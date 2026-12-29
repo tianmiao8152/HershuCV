@@ -1,0 +1,23 @@
+[
+  {
+    "stepTitle": "管理员账号",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "留空表示不修改。更换后，新邮箱可以注册并成为管理员；保存时应用会重启。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_admin_email",
+        "label": "管理员邮箱",
+        "initValue": "",
+        "rules": [
+          {
+            "pattern": "^([^@\\s]+@[^@\\s]+\\.[^@\\s]+)?$",
+            "message": "请输入正确的邮箱地址，或留空"
+          }
+        ]
+      }
+    ]
+  }
+]

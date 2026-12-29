@@ -1,0 +1,7 @@
+#!/bin/bash
+# 升级前执行。先停止应用，确保数据库已写完。
+
+. "$(dirname "${BASH_SOURCE[0]}")/common"
+
+stop_app
+exit 0

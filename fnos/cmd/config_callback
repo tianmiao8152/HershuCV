@@ -1,0 +1,11 @@
+#!/bin/bash
+# 保存新的管理员邮箱；应用正在运行时重启使其生效。
+
+. "$(dirname "${BASH_SOURCE[0]}")/common"
+
+write_config "$wizard_admin_email"
+if is_running; then
+  stop_app
+  start_app
+fi
+exit 0

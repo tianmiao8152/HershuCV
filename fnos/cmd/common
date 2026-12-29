@@ -1,0 +1,98 @@
+#!/bin/bash
+# 各生命周期脚本共用的函数。目录全部取自飞牛提供的 TRIM_* 变量。
+
+export PATH="/var/apps/nodejs_v22/target/bin:$PATH"
+
+CONFIG_FILE="${TRIM_PKGETC}/hershucv.env"
+DATA_DIR="${TRIM_PKGVAR}/data"
+LOG_FILE="${TRIM_PKGVAR}/hershucv.log"
+PID_FILE="${TRIM_PKGVAR}/hershucv.pid"
+
+# 把原因显示给用户并退出
+fail() {
+  echo "$1" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+  exit 1
+}
+
+# 只替换管理员邮箱一行，保留用户手动添加的其他配置
+write_config() {
+  local email="$1"
+  if [ ! -f "$CONFIG_FILE" ]; then
+    (
+      umask 077
+      cat > "$CONFIG_FILE" <<'EOF'
+# 鹤书简历配置，修改后在应用中心重启应用生效。
+# 可用的变量见 https://github.com/tianmiao8152/HershuCV/blob/main/.env.example
+# 数据目录和端口由应用包固定，写在这里不生效。值中含有 # 或空格时，请加英文双引号。
+ADMIN_EMAIL=
+EOF
+    ) || fail "无法写入配置文件，请检查存储空间是否可用。"
+  fi
+  [ -n "$email" ] || return 0
+
+  # 向导的校验只在界面上执行，这里再检查一遍，避免写入多余的配置行
+  [[ "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || fail "管理员邮箱格式不正确。"
+  (
+    umask 077
+    { grep -v '^ADMIN_EMAIL=' "$CONFIG_FILE"; echo "ADMIN_EMAIL=$email"; } > "$CONFIG_FILE.new" \
+      && mv -f "$CONFIG_FILE.new" "$CONFIG_FILE"
+  ) || fail "无法写入配置文件，请检查存储空间是否可用。"
+}
+
+# 设备重启后进程号可能被其他程序占用，因此同时核对命令行
+is_running() {
+  local pid
+  [ -f "$PID_FILE" ] || return 1
+  pid="$(tr -cd '0-9' < "$PID_FILE")"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  [ ! -r "/proc/$pid/cmdline" ] || tr '\0' ' ' < "/proc/$pid/cmdline" | grep -q 'index\.mjs'
+}
+
+start_app() {
+  is_running && return 0
+  command -v node > /dev/null || fail "没有找到 Node.js 运行环境，请先在应用中心安装 Node.js v22。"
+  write_config ""
+  mkdir -p "$DATA_DIR" || fail "无法创建数据目录，请检查存储空间是否可用。"
+  chmod 700 "$DATA_DIR"
+
+  # 日志超过 5 MB 时只保留上一份
+  if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE")" -gt 5242880 ]; then
+    mv -f "$LOG_FILE" "$LOG_FILE.1"
+  fi
+
+  cd "$TRIM_APPDEST/server" || fail "应用文件不完整，请重新安装。"
+  NODE_ENV=production HOST=0.0.0.0 PORT="$TRIM_SERVICE_PORT" DATA_DIR="$DATA_DIR" \
+    MIGRATIONS_DIR="$TRIM_APPDEST/drizzle" \
+    nohup node --env-file="$CONFIG_FILE" index.mjs >> "$LOG_FILE" 2>&1 < /dev/null &
+  echo "$!" > "$PID_FILE"
+
+  # 首次启动要初始化数据库，最多等 60 秒；进程提前退出时立即报错
+  local _
+  for _ in $(seq 60); do
+    sleep 1
+    is_running || break
+    if PORT="$TRIM_SERVICE_PORT" node -e 'fetch(`http://127.0.0.1:${process.env.PORT}/api/health`, { signal: AbortSignal.timeout(3000) }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))' 2>/dev/null; then
+      return 0
+    fi
+  done
+
+  local reason
+  reason="$(grep '^\[startup\]' "$LOG_FILE" | tail -n 1)"
+  stop_app
+  fail "启动失败。${reason:-请查看日志：$LOG_FILE}"
+}
+
+stop_app() {
+  if is_running; then
+    local pid _
+    pid="$(tr -cd '0-9' < "$PID_FILE")"
+    kill -TERM "$pid" 2>/dev/null
+    # 等待数据库写完再退出
+    for _ in $(seq 20); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 1
+    done
+    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null
+  fi
+  rm -f "$PID_FILE"
+}

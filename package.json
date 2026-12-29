@@ -1,7 +1,7 @@
 {
   "name": "hershucv",
   "description": "鹤书简历 HershuCV | 在线简历生成器 | 一纸鹤书，以待知音",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -13,6 +13,7 @@
     "icons": "node scripts/build-icons.mjs",
     "dev": "nuxt dev",
     "build": "nuxt build && node scripts/build-data.mjs",
+    "build:fpk": "node scripts/build-fpk.mjs",
     "build:edgeone": "nuxt build",
     "deploy:edgeone": "node scripts/deploy-edgeone.mjs",
     "postinstall": "nuxt prepare",

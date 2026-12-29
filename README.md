@@ -69,6 +69,7 @@ docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMA
 | 方式 | 数据保存在 | 说明 |
 | --- | --- | --- |
 | Docker | 默认 `/data`，也可以用 PostgreSQL 和 S3 兼容存储 | [自部署文档](docs/自部署.md)：配置、备份恢复、存储迁移、升级 |
+| 飞牛 fnOS | 飞牛的应用数据目录 | [飞牛部署](docs/飞牛部署.md)：安装包、管理员邮箱、升级和卸载 |
 | EdgeOne Serverless | 必须使用外部 PostgreSQL、S3 兼容存储和 SMTP | [公共服务部署](docs/公共服务部署.md)：部署、更新、回滚 |
 
 常用配置有站点地址 `APP_URL`、管理员 `ADMIN_EMAIL`、邮件 `SMTP_*`、数据库 `DATABASE_URL` 和文件存储 `S3_*`，全部变量见 [.env.example](.env.example)。配置有误时程序会报错退出，不会悄悄改用其他存储。
@@ -96,6 +97,7 @@ npm run build && npm run test:e2e
 ## 文档
 
 - [自部署](docs/自部署.md)
+- [飞牛部署](docs/飞牛部署.md)
 - [公共服务部署](docs/公共服务部署.md)
 - [工程基础](docs/工程基础.md)：目录、数据库迁移、自动化检查
 - [接口与认证](docs/接口与认证.md)

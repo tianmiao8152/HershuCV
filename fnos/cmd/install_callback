@@ -1,0 +1,7 @@
+#!/bin/bash
+# 安装后写入管理员邮箱。重新安装且保留了数据时，沿用原有配置。
+
+. "$(dirname "${BASH_SOURCE[0]}")/common"
+
+write_config "$wizard_admin_email"
+exit 0

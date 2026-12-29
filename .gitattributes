@@ -1,0 +1,6 @@
+# 在 Linux 上执行的文件必须使用 LF
+*.sh text eol=lf
+fnos/** text eol=lf
+*.png binary
+*.PNG binary
+*.pdf binary

@@ -46,6 +46,10 @@ writeFileSync('public/icon-192.png', await render(source, 192))
 writeFileSync('public/icon-512.png', await render(source, 512))
 writeFileSync('public/icon-maskable-512.png', await render(square(0.8), 512))
 writeFileSync('public/apple-touch-icon.png', await render(square(0.88), 180))
+// 飞牛应用包：包图标和桌面入口图标
+for (const [name, size] of [['ICON.PNG', 64], ['ICON_256.PNG', 256], ['app/ui/images/icon_64.png', 64], ['app/ui/images/icon_256.png', 256]]) {
+  writeFileSync(`fnos/${name}`, await render(source, size))
+}
 writeFileSync('public/og.png', await render(`
   <style>
     main { box-sizing: border-box; width: 1200px; height: 630px; padding: 0 96px; display: flex; align-items: center; gap: 64px; background: #f3f2f1; color: #201f1e; font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
@@ -56,4 +60,4 @@ writeFileSync('public/og.png', await render(`
   </style>
   <main>${source}<div><h1>${BRAND.name}</h1><p>${BRAND.tagline}</p><p>${BRAND.slogan}</p></div></main>`, 1200, 630))
 await browser.close()
-console.log('图标已导出到 public/')
+console.log('图标已导出到 public/ 和 fnos/')

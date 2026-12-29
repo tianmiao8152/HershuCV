@@ -173,7 +173,7 @@ const styleFields = {
 }
 
 export const DEFAULT_STYLE = {
-  themeColor: '#4080ff',
+  themeColor: '#1677ff',
   fontSize: 14,
   headingFontSize: 16,
   lineHeight: 1.5,

@@ -23,7 +23,10 @@ export async function pagesOfPdf(page: Page): Promise<{ text: string[], sizes: n
   for (let number = 1; number <= pdf.numPages; number++) {
     const current = await pdf.getPage(number)
     const content = await current.getTextContent()
-    text.push(normalize(content.items.map(item => 'str' in item ? item.str : '').join('')))
+    const raw = content.items.map(item => 'str' in item ? item.str : '').join('')
+    // 复制出来的应是普通汉字，不能是部首、兼容字形或私有编码
+    expect(raw).not.toMatch(/[\u2E80-\u2FDF\uE000-\uFAFF\uFFFD]/)
+    text.push(normalize(raw))
     sizes.push(current.view.slice(2))
   }
   await task.destroy()
@@ -33,6 +36,14 @@ export async function pagesOfPdf(page: Page): Promise<{ text: string[], sizes: n
 const sorted = (text: string) => [...text].sort().join('')
 
 /** 逐页比较预览与 PDF 的文字，并确认没有内容超出纸张。 */
+/** PDF 第一页的原始文字，保留空格。 */
+export async function rawTextOfPdf(page: Page): Promise<string> {
+  const task = getDocument({ data: new Uint8Array(await page.pdf({ preferCSSPageSize: true, printBackground: true })), verbosity: 0 })
+  const content = await (await (await task.promise).getPage(1)).getTextContent()
+  await task.destroy()
+  return content.items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : '') : '').join('')
+}
+
 export async function expectSamePages(preview: string[], page: Page) {
   const printed = await pagesOfPreview(page)
   expect(printed).toEqual(preview)

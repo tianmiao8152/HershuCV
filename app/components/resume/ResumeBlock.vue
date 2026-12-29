@@ -15,8 +15,8 @@ defineProps<{ block: ResumeBlock, locale: ResumeLocale, avatarUrl?: string }>()
       <p v-if="block.info.headline[locale]" class="rz-headline">
         {{ block.info.headline[locale] }}
       </p>
-      <ul v-if="block.contacts.length" class="rz-contacts">
-        <li v-for="(contact, index) in block.contacts" :key="index">
+      <ul v-for="(row, line) in block.contacts" :key="line" class="rz-contacts">
+        <li v-for="(contact, index) in row" :key="index">
           <a v-if="contact.href" :href="contact.href" target="_blank" rel="noopener noreferrer nofollow">{{ contact.text }}</a>
           <template v-else>
             {{ contact.text }}
@@ -30,19 +30,18 @@ defineProps<{ block: ResumeBlock, locale: ResumeLocale, avatarUrl?: string }>()
   </div>
   <div v-else-if="block.kind === 'item'" class="rz-block rz-item" :class="{ 'rz-divided': block.divided }">
     <div class="rz-item-row">
-      <h3>{{ block.title }}</h3>
+      <div class="rz-item-title">
+        <!-- 空格与名称在同一段文字里才会写进 PDF，复制和解析时不会与职位连在一起 -->
+        <h3 v-if="block.title">{{ `${block.title} ` }}</h3><span v-if="block.subtitle" class="rz-subtitle">{{ block.subtitle }}</span>
+      </div>
       <span v-if="block.date" class="rz-date">{{ block.date }}</span>
     </div>
-    <p v-if="block.subtitle" class="rz-subtitle">
-      {{ block.subtitle }}
-    </p>
     <p v-if="block.tags.length" class="rz-tags">
       <span v-for="tag in block.tags" :key="tag">{{ tag }}</span>
     </p>
   </div>
   <div v-else-if="block.kind === 'skill'" class="rz-block rz-skill">
-    <strong v-if="block.category">{{ block.category }}</strong>
-    <span>{{ block.keywords.join(locale === 'zh' ? '、' : ', ') }}</span>
+    <strong v-if="block.category">{{ `${block.category} ` }}</strong><span>{{ block.keywords.join(locale === 'zh' ? '、' : ', ') }}</span>
   </div>
   <!-- 内容来自禁用了原始 HTML 的 markdown-it -->
   <!-- eslint-disable-next-line vue/no-v-html -->

@@ -15,7 +15,7 @@ function set<K extends keyof ResumeStyle>(key: K, value: ResumeStyle[K]) {
   else document.value.style[key] = value
 }
 
-const COLORS = ['#4080ff', '#0f766e', '#15803d', '#b45309', '#be123c', '#7c3aed', '#374151']
+const COLORS = ['#1677ff', '#0f766e', '#15803d', '#b45309', '#be123c', '#7c3aed', '#374151']
 type NumberKey = { [K in keyof ResumeStyle]: ResumeStyle[K] extends number ? K : never }[keyof ResumeStyle]
 const sliders = computed(() => ([
   { key: 'fontSize', label: '正文字号', min: 9, max: 20, step: 0.5, unit: 'px' },

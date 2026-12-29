@@ -2,8 +2,10 @@ import MarkdownIt from 'markdown-it'
 import { BUILTIN_MODULE_TITLES, type BasicInfo, type ModuleType, type ResumeDocument, type ResumeLocale, type ResumeStyle } from '../../shared/schemas/resume'
 
 /** 可分页的最小单位。预览、分享页和打印页都由同一组块渲染。 */
+interface Contact { text: string, href?: string }
+
 export type ResumeBlock = { key: string, keep?: boolean } & (
-  | { kind: 'header', info: BasicInfo, contacts: { text: string, href?: string }[] }
+  | { kind: 'header', info: BasicInfo, contacts: Contact[][] }
   | { kind: 'heading', text: string }
   | { kind: 'item', title: string, subtitle: string, date: string, tags: string[], divided: boolean }
   | { kind: 'skill', category: string, keywords: string[] }
@@ -69,6 +71,27 @@ export function formatRange(start: string | undefined, end: string | undefined, 
   return [formatDate(start, locale), formatDate(end, locale)].filter(Boolean).join(' – ')
 }
 
+/** 估算文字宽度（单位为字号），中文按 1、其他按 0.55。 */
+const textWidth = (text: string) => [...text].reduce((sum, char) => sum + (char > '\u2E7F' ? 1 : 0.55), 0)
+
+/** 联系方式分行：电话、邮箱、所在地在前，链接另起一行；一行放不下时拆开，避免分隔线落在行首。 */
+function contactRows(groups: Contact[][]): Contact[][] {
+  const rows: Contact[][] = []
+  for (const group of groups) {
+    let width = Infinity
+    for (const contact of group) {
+      const next = textWidth(contact.text) + 2
+      if (width + next > 34) {
+        rows.push([])
+        width = 0
+      }
+      rows.at(-1)!.push(contact)
+      width += next
+    }
+  }
+  return rows
+}
+
 const stripProtocol = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 
 /** 按当前语言生成块。没有该语言内容的条目和模块直接跳过，不混入另一种语言。 */
@@ -81,16 +104,17 @@ export function buildFlows(document: ResumeDocument, locale: ResumeLocale): Resu
     if (module.type === 'basic') {
       const info = module.items[0]
       if (!info) continue
-      const contacts = [
-        { text: info.phone },
-        { text: info.email, href: info.email && `mailto:${info.email}` },
-        { text: info.location[locale] },
-        { text: stripProtocol(info.website), href: info.website },
-        ...info.links.map(link => ({ text: link.label[locale] || stripProtocol(link.url), href: link.url }))
-      ].filter(contact => contact.text).map(contact => ({
+      const usable = (contacts: Contact[]) => contacts.filter(contact => contact.text).map(contact => ({
         text: contact.text,
-        href: 'href' in contact && /^(https?:\/\/|mailto:)/.test(contact.href ?? '') ? contact.href : undefined
+        href: /^(https?:\/\/|mailto:)/.test(contact.href ?? '') ? contact.href : undefined
       }))
+      const contacts = contactRows([
+        usable([{ text: info.phone }, { text: info.email, href: info.email && `mailto:${info.email}` }, { text: info.location[locale] }]),
+        usable([
+          { text: stripProtocol(info.website), href: info.website },
+          ...info.links.map(link => ({ text: link.label[locale] || stripProtocol(link.url), href: link.url }))
+        ])
+      ])
       target.push({ key: module.id, kind: 'header', info, contacts })
       continue
     }

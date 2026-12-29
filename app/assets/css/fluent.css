@@ -207,7 +207,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
+    /* 不能只缩短时长：transition-property 默认为 all，会给所有元素加上过渡 */
+    transition: none !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
   }

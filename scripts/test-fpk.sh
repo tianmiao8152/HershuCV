@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# 用法：test-fpk.sh <fpk 文件>。检查包结构，并模拟飞牛应用中心的调用顺序：安装、启动、重启、升级、修改配置、卸载。
+# 在项目根目录执行：bash scripts/test-fpk.sh <fpk 文件>。检查包结构，并模拟飞牛应用中心的调用顺序：安装、启动、重启、升级、修改配置、卸载。
 # 只模拟目录和 TRIM_* 变量，不能代替飞牛设备上的安装测试。
 set -euo pipefail
 
 fpk=$(realpath "$1")
+version=$(node -p 'JSON.parse(require("fs").readFileSync("package.json", "utf8")).version')
 root=$(mktemp -d)
 port=${TEST_PORT:-3865}
 base="http://127.0.0.1:$port"
@@ -46,17 +47,21 @@ done
 for path in server/index.mjs public/favicon.svg drizzle/meta/_journal.json ui/config ui/images/icon_64.png ui/images/icon_256.png; do
   [ -s "$TRIM_APPDEST/$path" ] || die "应用文件缺少 $path"
 done
-for script in "$app"/cmd/*; do bash -n "$script"; done
+for script in "$app"/cmd/*; do
+  bash -n "$script"
+  # Windows 上的 fnpack 不保留可执行权限，只在 Linux 上检查
+  [ "$(uname)" != Linux ] || [ -x "$script" ] || die "$(basename "$script") 没有可执行权限"
+done
 ! grep -rlI $'\r' "$app"/{cmd,config,wizard,manifest} || die '脚本或配置含有 CRLF'
 [ -z "$(find "$TRIM_APPDEST" "$app" -type l -o -name '.env*' -o -name '*.node' -o -name '*.so')" ] || die '包内有链接、环境变量文件或与架构相关的文件'
-(cd "$app" && node --input-type=module -e '
+(cd "$app" && VERSION=$version node --input-type=module -e '
   import { readFileSync } from "node:fs"
   const json = path => JSON.parse(readFileSync(path, "utf8"))
   const manifest = Object.fromEntries(readFileSync("manifest", "utf8").split("\n").filter(line => line.includes("=")).map(line => [line.slice(0, line.indexOf("=")).trim(), line.slice(line.indexOf("=") + 1).trim()]))
   const png = path => { const data = readFileSync(path); return `${data.readUInt32BE(16)}x${data.readUInt32BE(20)}` }
   const check = (ok, text) => { if (!ok) throw new Error(text) }
   const entry = json("../target/ui/config")[".url"][manifest.desktop_applaunchname]
-  check(/^\d+\.\d+\.\d+/.test(manifest.version) && manifest.version !== "0.0.0", "版本号不正确")
+  check(manifest.version === process.env.VERSION, `安装包版本 ${manifest.version} 与项目版本 ${process.env.VERSION} 不一致`)
   check(entry?.port === manifest.service_port, "入口端口与 manifest 不一致")
   check(json("config/privilege").defaults["run-as"] === "package", "应用必须以专用用户运行")
   json("config/resource")

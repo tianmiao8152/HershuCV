@@ -186,11 +186,11 @@ body {
   content: "";
 }
 
-/* 首屏背后的柔和光斑，让亚克力材质有可透出的内容 */
+/* 首屏背后的柔和光斑，让亚克力材质有可透出的内容。17rem 约为下方光斑的可见半径，避免在底边被切断 */
 .fluent-glow {
   background:
     radial-gradient(40rem 28rem at 85% 10%, rgb(0 120 212 / .16), transparent 70%),
-    radial-gradient(32rem 24rem at 5% 90%, rgb(0 120 212 / .1), transparent 70%);
+    radial-gradient(32rem 24rem at 5% calc(100% - 17rem), rgb(0 120 212 / .1), transparent 70%);
 }
 
 .fluent-table { width: 100%; text-align: left; }

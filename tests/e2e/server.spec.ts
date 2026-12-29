@@ -24,7 +24,7 @@ async function freePort() {
 function start(env: Record<string, string>, port: number) {
   const base = { ...process.env }
   // 避免开发机上的同名变量影响测试
-  for (const key of Object.keys(base)) if (/^(S3_|DATABASE_URL|DEPLOY_TARGET|DATA_DIR)/.test(key)) delete base[key]
+  for (const key of Object.keys(base)) if (/^(S3_|DATABASE_URL|DEPLOY_TARGET|DATA_DIR|SMTP_|AUTH_|GITHUB_CLIENT_|OAUTH_|ADMIN_EMAIL|APP_URL|TRUSTED_IP_HEADER)/.test(key)) delete base[key]
   logs = ''
   child = spawn(process.execPath, [entry], {
     env: { ...base, DATA_DIR: dataDir, PORT: String(port), HOST: '127.0.0.1', ...env },

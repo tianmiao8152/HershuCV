@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid
 } from 'drizzle-orm/pg-core'
-import type { ResumeDocument, ResumeLocale } from '../../shared/types/resume'
+import type { ResumeDocument, ShareLocale } from '../../shared/schemas/resume'
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
@@ -85,7 +85,7 @@ export const resumeShare = pgTable('resume_share', {
   id: uuid('id').primaryKey().defaultRandom(),
   resumeId: uuid('resume_id').notNull().unique().references(() => resume.id, { onDelete: 'cascade' }),
   token: text('token').notNull().unique(),
-  locale: text('locale').$type<ResumeLocale | 'both'>().notNull().default('both'),
+  locale: text('locale').$type<ShareLocale>().notNull().default('both'),
   hideContact: boolean('hide_contact').notNull().default(false),
   enabled: boolean('enabled').notNull().default(true),
   expiresAt: timestamp('expires_at', { withTimezone: true }),

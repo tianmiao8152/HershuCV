@@ -19,7 +19,9 @@ import {
   user,
   verification
 } from '../server/database/schema'
-import type { ResumeDocument } from '../shared/types/resume'
+import { consumeRateLimit } from '../server/rate-limit'
+import { createResumeFor, deleteOwnedResume, getOwnedResume, listResumes, NotFoundError, updateOwnedResume } from '../server/resume-service'
+import type { ResumeDocument } from '../shared/schemas/resume'
 import { openStorage, type Storage } from '../server/storage/client'
 
 const combinations = [
@@ -89,6 +91,28 @@ describe.each(combinations)('$database + $storage', (combination) => {
     await storage.delete(file)
     await storage.delete(file)
     expect(await storage.get(file)).toBeNull()
+  })
+
+  it('限流：并发计数准确，窗口过期后重新开始', async () => {
+    const limitKey = `limit-${randomUUID()}`
+    const results = await Promise.all(Array.from({ length: 6 }, () => consumeRateLimit(database, limitKey, 4, 60)))
+    expect(results.filter(result => result.allowed)).toHaveLength(4)
+    await database.orm.update(rateLimit).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(rateLimit.key, limitKey))
+    expect(await consumeRateLimit(database, limitKey, 4, 60)).toMatchObject({ allowed: true, remaining: 3 })
+  })
+
+  it('简历按所有者隔离，旧版本不能覆盖', async () => {
+    const [owner, other] = [`o-${randomUUID()}`, `x-${randomUUID()}`]
+    await database.orm.insert(user).values([owner, other].map(id => ({ id, name: id, email: `${id}@example.com` })))
+    const created = await createResumeFor(database, owner, { title: '原件' })
+    await expect(getOwnedResume(database, other, created.id)).rejects.toBeInstanceOf(NotFoundError)
+    await expect(updateOwnedResume(database, other, created.id, { title: 'x', revision: 1 })).rejects.toBeInstanceOf(NotFoundError)
+    await expect(deleteOwnedResume(database, other, created.id)).rejects.toBeInstanceOf(NotFoundError)
+    await expect(createResumeFor(database, other, { copyResumeId: created.id })).rejects.toBeInstanceOf(NotFoundError)
+
+    const saves = await Promise.allSettled([1, 2, 3].map(index => updateOwnedResume(database, owner, created.id, { title: `t${index}`, revision: 1 })))
+    expect(saves.filter(save => save.status === 'fulfilled')).toHaveLength(1)
+    expect((await listResumes(database, owner))[0]).toMatchObject({ revision: 2, template: 'simple' })
   })
 
   const document: ResumeDocument = {

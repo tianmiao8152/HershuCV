@@ -10,6 +10,16 @@ const s3 = {
   S3_SECRET_ACCESS_KEY: 'very-secret'
 }
 const DATABASE_URL = 'postgres://u:pw@host/db'
+const APP_URL = 'https://cv.example.com'
+const smtp = { SMTP_HOST: 'smtp.example.com', SMTP_FROM: 'noreply@example.com' }
+const oauth = {
+  APP_URL,
+  OAUTH_CLIENT_ID: 'id',
+  OAUTH_CLIENT_SECRET: 'very-secret',
+  OAUTH_AUTHORIZATION_URL: 'https://id.example.com/authorize',
+  OAUTH_TOKEN_URL: 'https://id.example.com/token',
+  OAUTH_USER_INFO_URL: 'https://id.example.com/userinfo'
+}
 
 describe('loadConfig', () => {
   it('零配置使用 /data 下的 PGlite 和本地目录', () => {
@@ -36,11 +46,38 @@ describe('loadConfig', () => {
     expect(run).not.toThrow('pw@host')
   })
 
-  it('EdgeOne 部署必须同时配置两种外部服务', () => {
-    expect(() => loadConfig({ DEPLOY_TARGET: 'edgeone' })).toThrow('DATABASE_URL、S3_*')
+  it('EdgeOne 部署必须配置数据库、对象存储和邮件', () => {
+    expect(() => loadConfig({ DEPLOY_TARGET: 'edgeone' })).toThrow('DATABASE_URL、S3_*、SMTP_*')
     expect(() => loadConfig({ DEPLOY_TARGET: 'edgeone', DATABASE_URL })).toThrow('S3_*')
     expect(() => loadConfig({ DEPLOY_TARGET: 'edgeone', ...s3 })).toThrow('DATABASE_URL')
-    expect(loadConfig({ DEPLOY_TARGET: 'edgeone', DATABASE_URL, ...s3 }).serverless).toBe(true)
+    expect(() => loadConfig({ DEPLOY_TARGET: 'edgeone', DATABASE_URL, ...s3 })).toThrow('SMTP_*')
+    expect(loadConfig({ DEPLOY_TARGET: 'edgeone', DATABASE_URL, ...s3, ...smtp, APP_URL }).serverless).toBe(true)
+  })
+
+  it('账号默认值：开放注册，配置 SMTP 后才要求验证邮箱', () => {
+    expect(loadConfig({}).auth).toMatchObject({ allowRegistration: true, requireEmailVerification: false })
+    expect(loadConfig({ ...smtp, APP_URL }).auth.requireEmailVerification).toBe(true)
+    expect(loadConfig({ ...smtp, APP_URL, AUTH_REQUIRE_EMAIL_VERIFICATION: 'false' }).auth.requireEmailVerification).toBe(false)
+    expect(loadConfig({ AUTH_ALLOW_REGISTRATION: 'false' }).auth.allowRegistration).toBe(false)
+    expect(loadConfig({ ...smtp, APP_URL, SMTP_PORT: '465' }).smtp).toMatchObject({ port: 465, secure: true })
+  })
+
+  it.each<[string, Record<string, string>, string]>([
+    ['SMTP 缺少发件人', { SMTP_HOST: 'h' }, 'SMTP_FROM'],
+    ['SMTP 只有密码', { ...smtp, SMTP_PASSWORD: 'very-secret' }, 'SMTP_USER'],
+    ['SMTP 端口非法', { ...smtp, SMTP_PORT: '99999' }, 'SMTP_PORT'],
+    ['SMTP 缺少 APP_URL', smtp, 'APP_URL'],
+    ['GitHub 缺少 ID', { GITHUB_CLIENT_SECRET: 'very-secret' }, 'GITHUB_CLIENT_ID'],
+    ['OAuth 不完整', { OAUTH_CLIENT_SECRET: 'very-secret' }, 'OAUTH_TOKEN_URL'],
+    ['OAuth 占用 github', { ...oauth, OAUTH_PROVIDER_ID: 'github' }, 'OAUTH_PROVIDER_ID'],
+    ['OAuth 地址非法', { ...oauth, OAUTH_TOKEN_URL: 'ftp://x' }, 'OAUTH_TOKEN_URL'],
+    ['密钥过短', { AUTH_SECRET: 'very-secret' }, 'AUTH_SECRET'],
+    ['管理员邮箱非法', { ADMIN_EMAIL: 'x' }, 'ADMIN_EMAIL'],
+    ['要求验证却没有 SMTP', { AUTH_REQUIRE_EMAIL_VERIFICATION: 'true' }, 'SMTP'],
+    ['代理请求头非法', { TRUSTED_IP_HEADER: 'a b' }, 'TRUSTED_IP_HEADER']
+  ])('%s时报错且不泄露密钥', (_, env, message) => {
+    expect(() => loadConfig(env)).toThrow(message)
+    expect(() => loadConfig(env)).not.toThrow('very-secret')
   })
 
   it('S3_ENDPOINT 不是 http(s) 地址时报错', () => {

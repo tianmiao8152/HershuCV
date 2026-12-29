@@ -1,12 +1,15 @@
 import { resolve } from 'node:path'
-import { ConfigError, loadConfig } from './config'
+import { ConfigError, loadConfig, type AppConfig } from './config'
 import { openDatabase, type Database } from './database/client'
 import { deployTarget } from './deploy-target'
+import { createMailer, type Mailer } from './mail'
 import { openStorage, type Storage } from './storage/client'
 
 export interface Services {
+  config: AppConfig
   database: Database
   storage: Storage
+  mailer: Mailer | null
 }
 
 let pending: Promise<Services> | undefined
@@ -32,8 +35,9 @@ async function start(): Promise<Services> {
     await database.close()
     throw new ServiceInitError('数据库迁移', reasonOf(error))
   }
-  console.info(`[startup] 数据库=${database.kind} 文件存储=${storage.kind}`)
-  return { database, storage }
+  const mailer = config.smtp ? createMailer(config.smtp) : null
+  console.info(`[startup] 数据库=${database.kind} 文件存储=${storage.kind} 邮件=${mailer ? 'SMTP' : '未配置'}`)
+  return { config, database, storage, mailer }
 }
 
 /** 每个进程只初始化一次；失败后允许 Serverless 的下一次请求重试。 */

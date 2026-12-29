@@ -15,7 +15,7 @@ site=http://127.0.0.1:3000
 cleanup() {
   status=$?
   if ((status)); then docker logs hershucv 2>&1 | tail -30 || true; fi
-  docker rm -f hershucv hershucv-postgres hershucv-minio >/dev/null 2>&1 || true
+  docker rm -f hershucv hershucv-postgres hershucv-s3 >/dev/null 2>&1 || true
   docker volume rm hershucv-data hershucv-restored hershucv-back >/dev/null 2>&1 || true
   docker network rm hershucv-net >/dev/null 2>&1 || true
   rm -rf "$work" 2>/dev/null || sudo rm -rf "$work" || true
@@ -67,19 +67,22 @@ check verify
 step '准备 PostgreSQL 和 S3 兼容存储'
 docker network create hershucv-net
 docker run -d --name hershucv-postgres --network hershucv-net -e POSTGRES_PASSWORD=drill postgres:17
-docker run -d --name hershucv-minio --network hershucv-net -e MINIO_ROOT_USER=drill -e MINIO_ROOT_PASSWORD=drill-password minio/minio server /data
-mc() {
-  docker run --rm --network hershucv-net -v "$work:/backup" -e MC_HOST_s3=http://drill:drill-password@hershucv-minio:9000 minio/mc "$@"
+docker run -d --name hershucv-s3 --network hershucv-net -e RUSTFS_ACCESS_KEY=drill-user -e RUSTFS_SECRET_KEY=drill-password rustfs/rustfs:1.1.0
+rclone() {
+  docker run --rm --network hershucv-net -v "$work:/backup" \
+    -e RCLONE_CONFIG_S3_TYPE=s3 -e RCLONE_CONFIG_S3_PROVIDER=Other -e RCLONE_CONFIG_S3_ENDPOINT=http://hershucv-s3:9000 \
+    -e RCLONE_CONFIG_S3_ACCESS_KEY_ID=drill-user -e RCLONE_CONFIG_S3_SECRET_ACCESS_KEY=drill-password \
+    rclone/rclone:1 "$@"
 }
-for _ in $(seq 30); do mc ls s3 >/dev/null 2>&1 && break; sleep 1; done
-mc mb s3/hershucv
+for _ in $(seq 30); do rclone lsd s3: --retries 1 --low-level-retries 1 >/dev/null 2>&1 && break; sleep 1; done
+rclone mkdir s3:hershucv || { docker logs hershucv-s3 2>&1 | tail -20; exit 1; }
 for _ in $(seq 30); do docker exec hershucv-postgres pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
 cat >"$work/new.env" <<'EOF'
 DATABASE_URL=postgres://postgres:drill@hershucv-postgres:5432/postgres
-S3_ENDPOINT=http://hershucv-minio:9000
+S3_ENDPOINT=http://hershucv-s3:9000
 S3_REGION=us-east-1
 S3_BUCKET=hershucv
-S3_ACCESS_KEY_ID=drill
+S3_ACCESS_KEY_ID=drill-user
 S3_SECRET_ACCESS_KEY=drill-password
 S3_FORCE_PATH_STYLE=true
 EOF
@@ -101,12 +104,13 @@ check verify
 step '备份 PostgreSQL 和 S3，清空后恢复'
 docker stop hershucv
 docker exec hershucv-postgres pg_dump -U postgres -Fc postgres >"$work/hershucv.dump"
-mc mirror s3/hershucv /backup/files
+rclone sync s3:hershucv /backup/files
 docker exec hershucv-postgres dropdb -U postgres --maintenance-db=template1 postgres
 docker exec hershucv-postgres createdb -U postgres --maintenance-db=template1 postgres
-mc rm --recursive --force s3/hershucv
+rclone delete s3:hershucv
+[[ -z $(rclone lsf -R --files-only s3:hershucv) ]]
 docker exec -i hershucv-postgres pg_restore -U postgres -d postgres --no-owner --exit-on-error <"$work/hershucv.dump"
-mc mirror /backup/files s3/hershucv
+rclone sync /backup/files s3:hershucv
 docker start hershucv
 healthy postgres s3
 check verify

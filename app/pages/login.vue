@@ -2,15 +2,17 @@
 interface Options { registration: boolean, emailVerification: boolean, passwordReset: boolean, github: boolean, oauth: { providerId: string, name: string } | null }
 type Mode = 'signin' | 'signup' | 'forgot' | 'reset' | 'verify'
 
+// 在已打开的登录页中再打开邮件链接时只有 # 部分变化，需要重新创建页面才能读到新令牌
+definePageMeta({ key: route => route.fullPath })
 const route = useRoute()
 const { user, ensure, refresh } = useAccount()
 const redirect = safeRedirect(route.query.redirect)
 const { data: options } = await useFetch<Options>('/api/auth-options')
 
-/** 重置密码邮件会带着 token 回到本页 */
-const token = typeof route.query.token === 'string' ? route.query.token : ''
-/** 验证邮件带着 verify 打开本页，点击按钮后才验证 */
-const verifyToken = typeof route.query.verify === 'string' ? route.query.verify : ''
+/** 邮件链接把令牌放在 # 之后：reset 为重置密码，verify 为验证邮箱，点击按钮后才验证 */
+const hash = new URLSearchParams(route.hash.slice(1))
+const token = hash.get('reset') ?? ''
+const verifyToken = hash.get('verify') ?? ''
 const toast = useToast()
 const mode = ref<Mode>(token ? 'reset' : verifyToken ? 'verify' : 'signin')
 const form = reactive({ name: '', email: '', password: '' })
@@ -51,7 +53,7 @@ async function submit() {
   const email = form.email.trim()
   try {
     if (mode.value === 'verify') {
-      await $fetch('/api/auth/verify-email', { query: { token: verifyToken } })
+      await post('verify-email', { token: verifyToken })
       if (!await refresh()) {
         change('signin')
         notice.value = '邮箱已验证，请登录。'

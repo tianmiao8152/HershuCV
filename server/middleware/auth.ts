@@ -14,5 +14,15 @@ export default defineEventHandler(async (event) => {
   headers.delete(CLIENT_IP_HEADER)
   const ip = clientIp(event, config.trustedIpHeader)
   if (ip) headers.set(CLIENT_IP_HEADER, ip)
+  // Better Auth 只接受网址里的验证令牌，会留在访问日志中；页面改用 POST 提交，在进程内转换
+  const url = new URL(request.url)
+  if (request.method === 'POST' && url.pathname === '/api/auth/verify-email') {
+    const body = await request.json().catch(() => null) as { token?: unknown } | null
+    url.search = ''
+    url.searchParams.set('token', typeof body?.token === 'string' ? body.token : '')
+    headers.delete('content-length')
+    headers.delete('content-type')
+    return auth.handler(new Request(url, { headers }))
+  }
   return auth.handler(new Request(request, { headers }))
 })

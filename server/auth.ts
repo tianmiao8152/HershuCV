@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { CLIENT_IP_HEADER } from './client-ip'
 import * as schema from './database/schema'
 import { consumeRateLimit } from './rate-limit'
+import { redactQueryError } from './redact'
 import { useServices, type Services } from './services'
 import { getSiteSettings } from './site-settings'
 
@@ -30,6 +31,15 @@ async function resolveSecret(services: Services): Promise<string> {
   return stored
 }
 
+/** 令牌放在 # 之后，不会发给服务器，也就不会进入平台或反向代理的访问日志。 */
+function pageLink(url: string, kind: 'verify' | 'reset', token: string) {
+  const page = new URL('/login', url)
+  const redirect = new URL(url).searchParams.get('callbackURL')
+  if (kind === 'verify' && redirect) page.searchParams.set('redirect', redirect)
+  page.hash = `${kind}=${encodeURIComponent(token)}`
+  return page.href
+}
+
 function buildAuth(services: Services, secret: string) {
   const { config, database, mailer, storage } = services
   const { auth } = config
@@ -51,6 +61,9 @@ function buildAuth(services: Services, secret: string) {
     secret,
     baseURL: config.appUrl,
     basePath: '/api/auth',
+    logger: {
+      log: (level, message, ...details) => console[level === 'debug' ? 'info' : level](`[auth] ${message}`, ...details.map(redactQueryError))
+    },
     // 客户端 IP 只取服务端写入的内部请求头（见 server/client-ip.ts），不信任浏览器自带的转发头
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     rateLimit: {
@@ -87,9 +100,9 @@ function buildAuth(services: Services, secret: string) {
       disableSignUp: !auth.allowRegistration,
       requireEmailVerification: auth.requireEmailVerification,
       resetPasswordTokenExpiresIn: 3600,
-      sendResetPassword: async ({ user, url }) => {
+      sendResetPassword: async ({ user, url, token }) => {
         await limitMail('reset', user.email)
-        await requireMailer().sendPasswordReset(user.email, user.name, url)
+        await requireMailer().sendPasswordReset(user.email, user.name, pageLink(url, 'reset', token))
       }
     },
     emailVerification: {
@@ -99,11 +112,7 @@ function buildAuth(services: Services, secret: string) {
       sendVerificationEmail: async ({ user, url, token }) => {
         await limitMail('verify', user.email)
         // 邮箱的安全扫描会自动打开邮件里的链接，因此链接只打开确认页，由用户点击后才验证
-        const page = new URL('/login', url)
-        page.searchParams.set('verify', token)
-        const redirect = new URL(url).searchParams.get('callbackURL')
-        if (redirect) page.searchParams.set('redirect', redirect)
-        await requireMailer().sendVerification(user.email, user.name, page.href)
+        await requireMailer().sendVerification(user.email, user.name, pageLink(url, 'verify', token))
       }
     },
     socialProviders: auth.github

@@ -32,14 +32,22 @@ function newClient() {
   return playwrightRequest.newContext({ baseURL: server.baseURL, extraHTTPHeaders: { Origin: server.baseURL } })
 }
 
+/** 令牌只出现在 # 之后，不会发给服务器。 */
+const tokenOf = (link: string, kind: string) => {
+  const token = new URLSearchParams(new URL(link).hash.slice(1)).get(kind)!
+  expect(token).toBeTruthy()
+  expect(link.split('#')[0]).not.toContain(token)
+  return token
+}
+
 /** 确认页上的按钮调用的接口。 */
 const confirm = (context: APIRequestContext, link: string) =>
-  context.get('/api/auth/verify-email', { params: { token: new URL(link).searchParams.get('verify')! } })
+  context.post('/api/auth/verify-email', { data: { token: tokenOf(link, 'verify') } })
 
 async function verifyMail(email: string) {
   const mail = await smtp.waitForMail(item => item.to.includes(email))
   expect(mail.subject).toContain('验证')
-  const link = extractLinks(mail).find(url => url.includes('/login?verify='))!
+  const link = extractLinks(mail).find(url => url.includes('#verify='))!
   expect(link).toBeTruthy()
   return link
 }
@@ -101,18 +109,10 @@ test('重置密码邮件可以修改密码', async () => {
   await context.post('/api/auth/sign-up/email', { data: { email, password: PASSWORD, name: '重置' } })
   await confirm(context, await verifyMail(email))
 
-  const requestReset = await context.post('/api/auth/request-password-reset', { data: { email, redirectTo: `${server.baseURL}/reset-password` } })
+  const requestReset = await context.post('/api/auth/request-password-reset', { data: { email, redirectTo: '/login' } })
   expect(requestReset.status()).toBe(200)
   const mail = await smtp.waitForMail(item => item.to.includes(email) && item.subject.includes('重置'))
-  const link = extractLinks(mail).find(url => url.includes('/api/auth/reset-password/'))!
-  expect(link).toBeTruthy()
-  // 邮件里的链接先经过接口校验，再跳回站内重置页面并带上 token
-  const redirected = await context.get(link, { maxRedirects: 0 })
-  expect(redirected.status()).toBe(302)
-  const target = new URL(redirected.headers().location!, server.baseURL)
-  expect(target.pathname).toBe('/reset-password')
-  const token = target.searchParams.get('token')!
-  expect(token).toBeTruthy()
+  const token = tokenOf(extractLinks(mail).find(url => url.includes('#reset='))!, 'reset')
 
   const newPassword = 'another correct secret'
   const reset = await context.post('/api/auth/reset-password', { data: { token, newPassword } })

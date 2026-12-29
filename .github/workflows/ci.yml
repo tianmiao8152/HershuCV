@@ -47,5 +47,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t hershucv:test .
-      - run: bash scripts/test-image.sh hershucv:test
+      - run: docker build -t hershucv .
+      - run: bash scripts/test-image.sh hershucv
+      - run: bash scripts/test-deploy.sh

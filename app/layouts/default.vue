@@ -44,7 +44,7 @@ async function logout() {
       <slot />
     </main>
     <footer class="border-t border-default py-6 text-center text-sm text-muted">
-      HershuCV 免费开源 · <a class="underline" href="https://github.com/tianmiao8152/HershuCV" target="_blank" rel="noopener">源代码</a>
+      HershuCV 免费开源 · <a class="underline" href="https://github.com/tianmiao8152/HershuCV" target="_blank" rel="noopener">源代码</a> · <NuxtLink to="/privacy" class="underline">隐私政策</NuxtLink>
     </footer>
   </div>
 </template>

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "nuxt dev",
-    "build": "nuxt build",
+    "build": "nuxt build && node scripts/build-data.mjs",
     "build:edgeone": "nuxt build",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
@@ -48,6 +48,7 @@
     "@types/smtp-server": "^3.5.13",
     "drizzle-kit": "^0.31.11",
     "embedded-postgres": "^19.0.0-beta.20",
+    "esbuild": "^0.28.2",
     "pdfjs-dist": "^6.5.438",
     "s3rver": "^3.7.1",
     "smtp-server": "^3.23.5",

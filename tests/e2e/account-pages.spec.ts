@@ -31,6 +31,18 @@ const linkIn = async (part: string) => {
   return extractLinks(mail).find(url => url.includes(part))!
 }
 
+test('隐私政策可从页脚打开；页面和接口带有安全响应头，分享页保留更严格的来源策略', async ({ page }) => {
+  const response = await page.goto(server.baseURL)
+  await page.getByRole('link', { name: '隐私政策' }).click()
+  await expect(page.getByRole('heading', { name: '隐私政策' })).toBeVisible()
+  for (const headers of [response!.headers(), (await page.request.get(`${server.baseURL}/api/health`)).headers()]) {
+    expect(headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' })
+    expect(headers['content-security-policy']).toContain('frame-ancestors \'none\'')
+  }
+  const share = (await page.request.get(`${server.baseURL}/s/missing`)).headers()
+  expect(share).toMatchObject({ 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY' })
+})
+
 test('账号页面：注册验证、重发邮件、找回密码、改昵称和密码、导出、注销', async ({ page }) => {
   // 注册后须验证邮箱
   await page.goto(`${server.baseURL}/login`)

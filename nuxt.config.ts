@@ -15,6 +15,13 @@ export default defineNuxtConfig({
   icon: { fallbackToApi: false, clientBundle: { scan: true } },
   css: ['~/assets/css/main.css'],
   routeRules: {
+    '/**': {
+      headers: {
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'DENY',
+        'content-security-policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+      }
+    },
     ...Object.fromEntries(clientOnly.map(path => [path, { ssr: false }])),
     '/s/**': { headers: { 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } }
   },

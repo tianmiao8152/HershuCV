@@ -6,5 +6,7 @@
 !app
 !server
 !shared
+!scripts/build-data.mjs
+!scripts/data.ts
 !public
 !drizzle

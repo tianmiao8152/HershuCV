@@ -1,0 +1,70 @@
+<script setup lang="ts">
+useHead({ title: '隐私政策 - HershuCV' })
+
+const sections = [
+  {
+    title: '适用范围',
+    items: [
+      '本页说明 HershuCV 软件如何处理数据。HershuCV 是开源项目，任何人都可以自行部署；你正在使用的站点由其运营者负责，数据保存在运营者选择的服务器、数据库和文件存储中。',
+      '站点运营者如有其他说明，以其公布的内容为准。'
+    ]
+  },
+  {
+    title: '不登录时',
+    items: [
+      '简历和头像只保存在你的浏览器中，不会上传。清除浏览器数据后无法恢复，可以先导出 JSON 文件备份。',
+      '在共用电脑上使用后，请删除本地草稿。'
+    ]
+  },
+  {
+    title: '登录后保存的内容',
+    items: [
+      '账号资料：昵称、邮箱、加密后的密码。使用 GitHub 或其他第三方登录时，还会保存对方返回的账号标识、头像地址和授权凭证。',
+      '你保存到云端的简历、上传的图片和分享设置。图片会重新编码，去掉拍摄位置等信息。',
+      '登录记录：登录时的 IP 地址和浏览器标识，用于维持登录状态。',
+      '访问频率计数：包含 IP 地址或邮箱，用于防止滥用，过期后会被清理。'
+    ]
+  },
+  {
+    title: 'Cookie',
+    items: ['只使用维持登录和完成第三方登录所必需的 Cookie，不使用广告或统计 Cookie，也不加载第三方统计脚本。']
+  },
+  {
+    title: '谁能看到你的简历',
+    items: [
+      '只有你自己，以及拿到你所开启的分享链接的人。分享可以随时关闭，也可以隐藏联系方式；写在正文里的联系方式不会自动隐藏。',
+      '管理后台不提供查看用户简历标题和正文的功能，只显示数量。能直接访问服务器和数据库的运营者在技术上仍可以读取数据。',
+      '软件不会把你的数据出售或提供给广告商。发送验证和重置密码邮件时，邮箱地址会交给运营者配置的邮件服务。'
+    ]
+  },
+  {
+    title: '导出与删除',
+    items: [
+      '在“账号设置”中可以下载个人数据，也可以注销账号。',
+      '注销会立即删除账号、简历、分享和图片。运营者的备份中可能仍有副本，保留时间由运营者决定；管理员的操作记录会保留，其中只有账号编号。',
+      '浏览器中的本地草稿不会随账号删除，需要另外删除。'
+    ]
+  }
+]
+</script>
+
+<template>
+  <UContainer class="max-w-3xl py-10">
+    <h1 class="text-2xl font-semibold">
+      隐私政策
+    </h1>
+    <p class="mt-2 text-sm text-muted">
+      更新日期：2026 年 12 月 29 日
+    </p>
+    <section v-for="section in sections" :key="section.title" class="mt-8">
+      <h2 class="text-lg font-semibold">
+        {{ section.title }}
+      </h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5 leading-7">
+        <li v-for="item in section.items" :key="item">
+          {{ item }}
+        </li>
+      </ul>
+    </section>
+  </UContainer>
+</template>

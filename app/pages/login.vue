@@ -1,5 +1,5 @@
 <script setup lang="ts">
-interface Options { registration: boolean, emailVerification: boolean, passwordReset: boolean, github: boolean, oauth: { providerId: string, name: string } | null }
+interface Options { registration: boolean, adminRegistration: boolean, emailVerification: boolean, passwordReset: boolean, github: boolean, oauth: { providerId: string, name: string } | null }
 type Mode = 'signin' | 'signup' | 'forgot' | 'reset' | 'verify'
 
 // 在已打开的登录页中再打开邮件链接时只有 # 部分变化，需要重新创建页面才能读到新令牌
@@ -124,7 +124,7 @@ async function social(provider: string) {
 <template>
   <div class="mx-auto w-full max-w-sm px-4 py-12">
     <h1 class="text-2xl font-semibold">
-      {{ TITLES[mode] }}
+      {{ mode === 'signup' && !options?.registration ? '注册管理员账号' : TITLES[mode] }}
     </h1>
     <UAlert v-if="notice" class="mt-4" color="success" variant="subtle" :title="notice" role="status" />
     <UAlert v-if="error" class="mt-4" color="error" variant="subtle" :title="error" role="alert">
@@ -136,6 +136,9 @@ async function social(provider: string) {
     <form v-if="!user || mode === 'reset' || mode === 'verify'" class="mt-6 space-y-4" @submit.prevent="submit">
       <p v-if="mode === 'verify'">
         点击下面的按钮完成注册并登录。如果你没有注册过 HershuCV，请关闭此页。
+      </p>
+      <p v-if="mode === 'signup' && !options?.registration">
+        本站暂未开放注册，只有站点配置的管理员邮箱可以注册。
       </p>
       <UFormField v-if="mode === 'signup'" label="昵称">
         <UInput v-model="form.name" class="w-full" autocomplete="nickname" :maxlength="50" />
@@ -153,6 +156,7 @@ async function social(provider: string) {
       <UButton v-if="mode !== 'signin'" variant="link" class="px-0" label="返回登录" @click="change('signin')" />
       <template v-else>
         <UButton v-if="options?.registration" variant="link" class="px-0" label="注册账号" @click="change('signup')" />
+        <UButton v-else-if="options?.adminRegistration" variant="link" class="px-0" label="注册管理员账号" @click="change('signup')" />
         <span v-else class="text-muted">本站暂未开放注册</span>
         <UButton v-if="options?.passwordReset" variant="link" class="px-0" label="忘记密码" @click="change('forgot')" />
       </template>

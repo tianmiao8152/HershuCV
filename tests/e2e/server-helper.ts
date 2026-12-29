@@ -23,14 +23,14 @@ export interface ServerHandle {
   stop: () => Promise<void>
 }
 
-/** 以给定环境变量启动构建后的 Nitro 服务，等健康检查通过后返回。 */
+/** 以给定环境变量启动构建后的 Nitro 服务，等健康检查通过后返回。测试需要注册多个账号，因此这里开放注册。 */
 export async function startServer(dataDir: string, env: Record<string, string> = {}): Promise<ServerHandle> {
   const port = await freePort()
   const base = { ...process.env }
   for (const key of Object.keys(base)) if (CLEAN.test(key)) delete base[key]
   let logs = ''
   const child: ChildProcess = spawn(process.execPath, [entry], {
-    env: { ...base, DATA_DIR: dataDir, PORT: String(port), HOST: '127.0.0.1', APP_URL: `http://127.0.0.1:${port}`, ...env },
+    env: { ...base, DATA_DIR: dataDir, PORT: String(port), HOST: '127.0.0.1', AUTH_ALLOW_REGISTRATION: 'true', APP_URL: `http://127.0.0.1:${port}`, ...env },
     stdio: ['ignore', 'pipe', 'pipe']
   })
   child.stdout!.on('data', chunk => logs += chunk)

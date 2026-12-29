@@ -54,11 +54,13 @@ describe('loadConfig', () => {
     expect(loadConfig({ DEPLOY_TARGET: 'edgeone', DATABASE_URL, ...s3, ...smtp, APP_URL }).serverless).toBe(true)
   })
 
-  it('账号默认值：开放注册，配置 SMTP 后才要求验证邮箱', () => {
-    expect(loadConfig({}).auth).toMatchObject({ allowRegistration: true, requireEmailVerification: false })
+  it('账号默认值：不开放注册，配置 SMTP 后才要求验证邮箱', () => {
+    expect(loadConfig({}).auth).toMatchObject({ allowRegistration: undefined, requireEmailVerification: false })
     expect(loadConfig({ ...smtp, APP_URL }).auth.requireEmailVerification).toBe(true)
     expect(loadConfig({ ...smtp, APP_URL, AUTH_REQUIRE_EMAIL_VERIFICATION: 'false' }).auth.requireEmailVerification).toBe(false)
     expect(loadConfig({ AUTH_ALLOW_REGISTRATION: 'false' }).auth.allowRegistration).toBe(false)
+    expect(loadConfig({ AUTH_ALLOW_REGISTRATION: 'true' }).auth.allowRegistration).toBe(true)
+    expect(loadConfig({ AUTH_ALLOW_REGISTRATION: ' ' }).auth.allowRegistration).toBeUndefined()
     expect(loadConfig({ ...smtp, APP_URL, SMTP_PORT: '465' }).smtp).toMatchObject({ port: 465, secure: true })
   })
 

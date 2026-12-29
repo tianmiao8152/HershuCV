@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { APIError } from 'better-auth/api'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { betterAuth } from 'better-auth'
 import { genericOAuth } from 'better-auth/plugins'
@@ -8,8 +8,8 @@ import { CLIENT_IP_HEADER } from './client-ip'
 import * as schema from './database/schema'
 import { consumeRateLimit } from './rate-limit'
 import { redactQueryError } from './redact'
+import { canRegister, isAdminEmail } from './registration'
 import { useServices, type Services } from './services'
-import { getSiteSettings } from './site-settings'
 
 const SECRET_KEY = 'auth_secret'
 
@@ -57,6 +57,14 @@ function buildAuth(services: Services, secret: string) {
     return mailer
   }
 
+  const EMAIL_SIGN_UP = '/sign-up/email'
+
+  async function requireRegistration(email: unknown, ownsEmail: boolean) {
+    if (!await canRegister(database, auth, email, ownsEmail)) {
+      throw new APIError('FORBIDDEN', { code: 'REGISTRATION_CLOSED', message: '本站暂未开放注册' })
+    }
+  }
+
   return betterAuth({
     secret,
     baseURL: config.appUrl,
@@ -97,7 +105,6 @@ function buildAuth(services: Services, secret: string) {
       enabled: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
-      disableSignUp: !auth.allowRegistration,
       requireEmailVerification: auth.requireEmailVerification,
       resetPasswordTokenExpiresIn: 3600,
       sendResetPassword: async ({ user, url, token }) => {
@@ -116,7 +123,7 @@ function buildAuth(services: Services, secret: string) {
       }
     },
     socialProviders: auth.github
-      ? { github: { clientId: auth.github.clientId, clientSecret: auth.github.clientSecret, disableSignUp: !auth.allowRegistration } }
+      ? { github: { clientId: auth.github.clientId, clientSecret: auth.github.clientSecret } }
       : {},
     plugins: auth.oauth
       ? [genericOAuth({
@@ -129,7 +136,6 @@ function buildAuth(services: Services, secret: string) {
             userInfoUrl: auth.oauth.userInfoUrl,
             scopes: auth.oauth.scopes,
             pkce: true,
-            disableSignUp: !auth.allowRegistration,
             // OIDC 用 sub，普通 OAuth 用 id；库的默认值只认 id
             accountSubject: ({ profile }) => {
               const { sub, id } = profile as { sub?: string | number, id?: string | number }
@@ -156,14 +162,18 @@ function buildAuth(services: Services, secret: string) {
         disabled: { type: 'boolean', required: false, defaultValue: false, input: false }
       }
     },
+    hooks: {
+      // 先于“邮箱是否已注册”的判断，关闭注册时两种情况的响应相同，不会泄露邮箱是否存在
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === EMAIL_SIGN_UP) await requireRegistration(ctx.body?.email, true)
+      })
+    },
     databaseHooks: {
       user: {
         create: {
-          // 后台的注册开关可随时修改，因此在创建时检查；邮箱注册和第三方登录都经过这里
-          before: async () => {
-            if (!(await getSiteSettings(database)).allowRegistration) {
-              throw new APIError('FORBIDDEN', { code: 'REGISTRATION_CLOSED', message: '本站暂未开放注册' })
-            }
+          // 所有建号方式都经过这里；后台的注册开关可随时修改，因此在创建时检查
+          before: async (newUser, ctx) => {
+            await requireRegistration(newUser.email, ctx?.path === EMAIL_SIGN_UP || newUser.emailVerified === true)
           }
         }
       },
@@ -184,7 +194,7 @@ function buildAuth(services: Services, secret: string) {
             }
             // 必须先证明拥有该邮箱：OAuth 可能带来未验证的邮箱，不能据此授予管理员
             const ownsEmail = row?.emailVerified || !auth.requireEmailVerification
-            if (row && ownsEmail && row.role !== 'admin' && row.email.toLowerCase() === auth.adminEmail?.toLowerCase()) {
+            if (row && ownsEmail && row.role !== 'admin' && isAdminEmail(auth, row.email)) {
               await orm.update(schema.user).set({ role: 'admin' }).where(eq(schema.user.id, newSession.userId))
             }
           }

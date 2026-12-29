@@ -10,7 +10,7 @@ const [{ data, error }, { data: audit, refresh: refreshAudit }] = await Promise.
   useFetch<{ settings: SiteSettings, registrationLocked: boolean }>('/api/admin/settings'),
   useFetch<{ items: Audit[] }>('/api/admin/audit')
 ])
-const form = reactive<SiteSettings>({ allowRegistration: true, announcement: '', ...data.value?.settings })
+const form = reactive<SiteSettings>({ allowRegistration: false, announcement: '', ...data.value?.settings })
 const busy = ref(false)
 
 const ACTIONS: Record<string, string> = {
@@ -39,7 +39,7 @@ async function save() {
   <div class="space-y-10">
     <UAlert v-if="error" color="error" variant="subtle" :title="errorText(error)" />
     <form v-else class="max-w-xl space-y-5" @submit.prevent="save">
-      <USwitch v-model="form.allowRegistration" label="开放注册" :disabled="data?.registrationLocked" :description="data?.registrationLocked ? '已由环境变量 AUTH_ALLOW_REGISTRATION 关闭，此处无法开启。' : '关闭后，邮箱和第三方登录都不能创建新账号，已有账号不受影响。'" />
+      <USwitch v-model="form.allowRegistration" label="开放注册" :disabled="data?.registrationLocked" :description="data?.registrationLocked ? '已由环境变量 AUTH_ALLOW_REGISTRATION 关闭，此处无法开启。管理员邮箱不受限制。' : '默认关闭。关闭时只有管理员邮箱可以注册，邮箱和第三方登录都受限制；已有账号不受影响。'" />
       <UFormField label="公告" help="显示在页面顶部，留空则不显示。">
         <UTextarea v-model="form.announcement" class="w-full" :rows="3" :maxlength="500" />
       </UFormField>

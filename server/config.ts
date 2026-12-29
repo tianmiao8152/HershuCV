@@ -59,7 +59,8 @@ export interface AuthConfig {
   /** 未设置时从数据库读取或生成（保持零配置可启动） */
   secret?: string
   adminEmail?: string
-  allowRegistration: boolean
+  /** undefined 表示没有配置，由后台设置决定，默认关闭 */
+  allowRegistration?: boolean
   requireEmailVerification: boolean
   github?: { clientId: string, clientSecret: string }
   oauth?: OAuthConfig
@@ -261,7 +262,7 @@ function parseAuth(read: (key: string) => string | undefined, hasSmtp: boolean):
   return {
     secret,
     adminEmail,
-    allowRegistration: parseBoolean(read, 'AUTH_ALLOW_REGISTRATION', true),
+    allowRegistration: read('AUTH_ALLOW_REGISTRATION') ? parseBoolean(read, 'AUTH_ALLOW_REGISTRATION', false) : undefined,
     requireEmailVerification,
     github,
     oauth

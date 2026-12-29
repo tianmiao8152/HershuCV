@@ -36,6 +36,9 @@ async function start(): Promise<Services> {
     throw new ServiceInitError('数据库迁移', reasonOf(error))
   }
   const mailer = config.smtp ? createMailer(config.smtp) : null
+  if (!config.auth.adminEmail && !config.auth.allowRegistration) {
+    console.warn('[startup] 注册默认关闭且未设置 ADMIN_EMAIL，新用户无法注册；免登录编辑不受影响')
+  }
   console.info(`[startup] 数据库=${database.kind} 文件存储=${storage.kind} 邮件=${mailer ? 'SMTP' : '未配置'}`)
   return { config, database, storage, mailer }
 }

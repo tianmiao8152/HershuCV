@@ -2,14 +2,12 @@ import { z } from 'zod'
 import { resumeDocumentSchema } from './resume'
 
 export const siteSettingsSchema = z.object({
-  /** 与 AUTH_ALLOW_REGISTRATION 同时为 true 时才开放注册 */
+  /** AUTH_ALLOW_REGISTRATION=false 时不起作用，见 server/registration.ts */
   allowRegistration: z.boolean(),
   announcement: z.string().trim().max(500)
 }).strict()
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>
-
-export const DEFAULT_SITE_SETTINGS: SiteSettings = { allowRegistration: true, announcement: '' }
 
 export const updateUserSchema = z.object({
   role: z.enum(['user', 'admin']).optional(),

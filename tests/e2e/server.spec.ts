@@ -65,7 +65,7 @@ test('零配置启动，重启后可再次打开同一数据目录', async ({ re
 
 for (const [name, env, message] of [
   ['S3 配置不完整', { S3_BUCKET: 'only-bucket' }, 'S3 配置不完整'],
-  ['数据库连接失败', { DATABASE_URL: 'postgres://user:leak-me@127.0.0.1:1/db' }, '依赖服务初始化失败']
+  ['数据库连接失败', { DATABASE_URL: 'postgres://user:leak-me@127.0.0.1:1/db' }, '数据库初始化失败']
 ] as const) {
   test(`${name}时以非零状态退出，不回退也不泄露密码`, async () => {
     const process = start({ ...env }, await freePort())

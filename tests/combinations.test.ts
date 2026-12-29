@@ -6,7 +6,20 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { loadConfig } from '../server/config'
 import { openDatabase, type Database } from '../server/database/client'
-import { appSetting } from '../server/database/schema'
+import {
+  account,
+  appSetting,
+  asset,
+  auditLog,
+  rateLimit,
+  resume,
+  resumeShare,
+  session,
+  template,
+  user,
+  verification
+} from '../server/database/schema'
+import type { ResumeDocument } from '../shared/types/resume'
 import { openStorage, type Storage } from '../server/storage/client'
 
 const combinations = [
@@ -76,6 +89,82 @@ describe.each(combinations)('$database + $storage', (combination) => {
     await storage.delete(file)
     await storage.delete(file)
     expect(await storage.get(file)).toBeNull()
+  })
+
+  const document: ResumeDocument = {
+    schemaVersion: 1,
+    template: 'simple',
+    locales: ['zh', 'en'],
+    modules: [{ id: 'basic', type: 'basic', title: { zh: '基本信息', en: 'Basic' }, visible: true, items: [] }],
+    style: { themeColor: '#4080ff' }
+  }
+
+  it('全部业务表可写入并应用默认值', async () => {
+    const orm = database.orm
+    const userId = `u-${randomUUID()}`
+    const email = `${userId}@example.com`
+    const expiresAt = new Date(Date.now() + 60_000)
+    await orm.insert(user).values({ id: userId, name: '测试用户', email })
+    const [u] = await orm.select().from(user).where(eq(user.id, userId))
+    expect(u).toMatchObject({ email, role: 'user', disabled: false, emailVerified: false })
+
+    await orm.insert(session).values({ id: `s-${userId}`, token: randomUUID(), userId, expiresAt })
+    await orm.insert(account).values({ id: `a-${userId}`, accountId: email, providerId: 'credential', userId, password: 'hash' })
+    await orm.insert(verification).values({ id: `v-${userId}`, identifier: email, value: 'code', expiresAt })
+
+    const [r] = await orm.insert(resume).values({ userId, title: '未命名简历', document }).returning()
+    expect(r!.revision).toBe(1)
+    expect(r!.document).toEqual(document)
+    expect(r!.id).toMatch(/^[0-9a-f-]{36}$/)
+
+    const share = await orm.insert(resumeShare).values({ resumeId: r!.id, token: randomUUID() }).returning()
+    expect(share[0]).toMatchObject({ locale: 'both', hideContact: false, enabled: true, expiresAt: null })
+
+    const [tpl] = await orm.insert(template).values({ title: '空白模板', document }).returning()
+    expect(tpl).toMatchObject({ tags: [], published: false, sortOrder: 0, description: '' })
+
+    const [file] = await orm.insert(asset).values({
+      userId,
+      key: `avatars/${randomUUID()}.png`,
+      contentType: 'image/png',
+      size: 3
+    }).returning()
+    expect(file!.id).toMatch(/^[0-9a-f-]{36}$/)
+
+    const [log] = await orm.insert(auditLog).values({ adminId: userId, action: 'test.run' }).returning()
+    expect(log!.detail).toEqual({})
+
+    await orm.insert(rateLimit).values({ key: `rate:${key}`, expiresAt })
+    const [bucket] = await orm.select().from(rateLimit).where(eq(rateLimit.key, `rate:${key}`))
+    expect(bucket!.count).toBe(0)
+  })
+
+  it('同一简历只能有一个分享，唯一约束生效', async () => {
+    const orm = database.orm
+    const userId = `u-${randomUUID()}`
+    await orm.insert(user).values({ id: userId, name: '分享用户', email: `${userId}@example.com` })
+    const [r] = await orm.insert(resume).values({ userId, title: '分享', document }).returning()
+    await orm.insert(resumeShare).values({ resumeId: r!.id, token: randomUUID() })
+    await expect(orm.insert(resumeShare).values({ resumeId: r!.id, token: randomUUID() }))
+      .rejects.toMatchObject({ cause: { code: '23505' } })
+  })
+
+  it('删除用户会级联清理会话、简历、分享与文件记录', async () => {
+    const orm = database.orm
+    const userId = `u-${randomUUID()}`
+    await orm.insert(user).values({ id: userId, name: '级联用户', email: `${userId}@example.com` })
+    await orm.insert(session).values({ id: `s-${userId}`, token: randomUUID(), userId, expiresAt: new Date(Date.now() + 60_000) })
+    await orm.insert(account).values({ id: `a-${userId}`, accountId: userId, providerId: 'credential', userId })
+    const [r] = await orm.insert(resume).values({ userId, title: '级联', document }).returning()
+    await orm.insert(resumeShare).values({ resumeId: r!.id, token: randomUUID() })
+    await orm.insert(asset).values({ userId, key: `avatars/${randomUUID()}.png`, contentType: 'image/png', size: 1 })
+
+    await orm.delete(user).where(eq(user.id, userId))
+    expect(await orm.select().from(resume).where(eq(resume.id, r!.id))).toHaveLength(0)
+    expect(await orm.select().from(session).where(eq(session.userId, userId))).toHaveLength(0)
+    expect(await orm.select().from(account).where(eq(account.userId, userId))).toHaveLength(0)
+    expect(await orm.select().from(asset).where(eq(asset.userId, userId))).toHaveLength(0)
+    expect(await orm.select().from(resumeShare).where(eq(resumeShare.resumeId, r!.id))).toHaveLength(0)
   })
 
   it.each(['../secret', 'a/../../b', '/etc/passwd', 'a\\b', '', 'a//b', 'C:/x'])('拒绝越界 key：%j', async (bad) => {

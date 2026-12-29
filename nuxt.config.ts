@@ -5,6 +5,10 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
   telemetry: false,
+  modules: ['@nuxt/ui'],
+  // 界面不加载远程字体（Google Fonts 在国内不可靠，构建时也不应联网取字体）
+  ui: { fonts: false },
+  css: ['~/assets/css/main.css'],
   nitro: {
     replace: { __DEPLOY_TARGET__: JSON.stringify(deployTarget) }
   },

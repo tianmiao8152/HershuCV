@@ -43,6 +43,25 @@ describe('loadConfig', () => {
     expect(loadConfig({ DEPLOY_TARGET: 'edgeone', DATABASE_URL, ...s3 }).serverless).toBe(true)
   })
 
+  it('S3_ENDPOINT 不是 http(s) 地址时报错', () => {
+    const run = () => loadConfig({ ...s3, S3_ENDPOINT: 'ftp://example.com' })
+    expect(run).toThrow('S3_ENDPOINT')
+    expect(run).not.toThrow('very-secret')
+  })
+
+  it('S3_FORCE_PATH_STYLE 只接受 true 或 false', () => {
+    expect(() => loadConfig({ ...s3, S3_FORCE_PATH_STYLE: 'yes' })).toThrow('S3_FORCE_PATH_STYLE')
+    expect(loadConfig({ ...s3, S3_FORCE_PATH_STYLE: 'true' }).storage).toMatchObject({ kind: 's3', forcePathStyle: true })
+    expect(loadConfig(s3).storage).toMatchObject({ kind: 's3', forcePathStyle: false })
+  })
+
+  it('自定义 DATA_DIR 同时作用于 PGlite 和本地存储', () => {
+    const root = join(process.cwd(), 'custom-data')
+    const config = loadConfig({ DATA_DIR: root })
+    expect(config.database).toEqual({ kind: 'pglite', dataDir: join(root, 'pglite') })
+    expect(config.storage).toEqual({ kind: 'local', rootDir: join(root, 'uploads') })
+  })
+
   it('DEPLOY_TARGET 拼写错误时报错', () => {
     expect(() => loadConfig({ DEPLOY_TARGET: 'edge-one' })).toThrow('DEPLOY_TARGET')
   })

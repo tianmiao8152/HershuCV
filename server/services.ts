@@ -13,14 +13,24 @@ let pending: Promise<Services> | undefined
 
 async function start(): Promise<Services> {
   const config = loadConfig({ ...process.env, DEPLOY_TARGET: deployTarget })
-  const storage = await openStorage(config.storage)
-  const database = await openDatabase(config.database)
+  let storage: Storage
+  try {
+    storage = await openStorage(config.storage)
+  } catch (error) {
+    throw new ServiceInitError('文件存储', reasonOf(error))
+  }
+  let database: Database
+  try {
+    database = await openDatabase(config.database)
+  } catch (error) {
+    throw new ServiceInitError('数据库', reasonOf(error))
+  }
   try {
     // Serverless 实例会并发启动，迁移改由部署流程单独执行
     if (!config.serverless) await database.migrate(resolve(process.env.MIGRATIONS_DIR || 'drizzle'))
   } catch (error) {
     await database.close()
-    throw error
+    throw new ServiceInitError('数据库迁移', reasonOf(error))
   }
   console.info(`[startup] 数据库=${database.kind} 文件存储=${storage.kind}`)
   return { database, storage }
@@ -41,9 +51,21 @@ export async function closeServices() {
   await services?.database.close()
 }
 
-/** 只输出可公开的原因：驱动错误可能含连接信息，因此仅保留错误码。 */
-export function describeStartupError(error: unknown): string {
-  if (error instanceof ConfigError) return error.message
+/** 只输出可公开的最短原因码：驱动错误可能含连接信息，绝不拼接原始消息。 */
+function reasonOf(error: unknown): string {
   const chain = error as { code?: unknown, name?: unknown, cause?: { code?: unknown } }
-  return `依赖服务初始化失败（${String(chain?.code ?? chain?.cause?.code ?? chain?.name ?? 'UNKNOWN')}）`
+  return String(chain?.code ?? chain?.cause?.code ?? chain?.name ?? 'UNKNOWN')
+}
+
+export class ServiceInitError extends Error {
+  override name = 'ServiceInitError'
+  constructor(service: string, reason: string) {
+    super(`${service}初始化失败（${reason}）`)
+  }
+}
+
+/** 输出给启动日志的简短说明。 */
+export function describeStartupError(error: unknown): string {
+  if (error instanceof ConfigError || error instanceof ServiceInitError) return error.message
+  return `启动失败（${reasonOf(error)}）`
 }

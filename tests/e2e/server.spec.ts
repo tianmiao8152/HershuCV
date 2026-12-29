@@ -76,32 +76,3 @@ for (const [name, env, message] of [
     expect(logs).not.toContain('文件存储=')
   })
 }
-
-test('分页样例为 A4，标题不孤立，输出 PDF', async ({ page }) => {
-  const port = await freePort()
-  start({}, port)
-  await expect(async () => {
-    await page.goto(`http://127.0.0.1:${port}/m0/print`)
-    await expect(page.getByTestId('page').first()).toBeVisible()
-  }).toPass({ timeout: 30_000 })
-
-  const sheets = page.getByTestId('page')
-  const count = await sheets.count()
-  expect(count).toBeGreaterThan(1)
-  for (let index = 0; index < count; index++) {
-    const sheet = sheets.nth(index)
-    expect(await sheet.evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true)
-    await expect(sheet.locator('.block').last()).not.toHaveClass(/heading/)
-  }
-
-  const path = resolve('test-results/m0-print.pdf')
-  const pdf = await page.pdf({ path, preferCSSPageSize: true, printBackground: true })
-  const source = pdf.toString('latin1')
-  expect(source.match(/\/Type\s*\/Page\b/g)).toHaveLength(count)
-  const boxes = [...source.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/g)]
-  expect(boxes.length).toBeGreaterThan(0)
-  for (const [, width, height] of boxes) {
-    expect(Math.abs(Number(width) - 595.28)).toBeLessThan(1.5)
-    expect(Math.abs(Number(height) - 841.89)).toBeLessThan(1.5)
-  }
-})

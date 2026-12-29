@@ -242,7 +242,7 @@ test.describe('第三方登录', () => {
   })
 
   async function oauthSignIn(context: APIRequestContext) {
-    const start = await context.post('/api/auth/sign-in/social', { data: { provider: 'corp', callbackURL: '/' } })
+    const start = await context.post('/api/auth/sign-in/social', { data: { provider: 'corp', callbackURL: '/', errorCallbackURL: '/login' } })
     expect(start.status(), await start.text()).toBe(200)
     const authorize = new URL((await start.json()).url)
     expect(authorize.origin + authorize.pathname).toBe(`${origin}/authorize`)
@@ -293,6 +293,28 @@ test.describe('第三方登录', () => {
     profile = { sub: 'evil', name: 'evil', email: 'victim@hershucv.test', email_verified: false }
     await oauthSignIn(context)
     expect(await sessionOf(context)).toBeNull()
+  })
+
+  test('后台关闭注册立即生效：OAuth 不建号并回到登录页，已有账号仍可登录', async () => {
+    server = await startServer(dataDir, { ...oauthEnv(), ADMIN_EMAIL: ADMIN })
+    const member = await client()
+    profile = { sub: 'old', name: 'old', email: 'old@hershucv.test', email_verified: true }
+    await oauthSignIn(member)
+    const admin = await signUp('admin')
+    const settings = await admin.put('/api/admin/settings', { data: { allowRegistration: false, announcement: '' } })
+    expect(settings.status(), await settings.text()).toBe(200)
+
+    const again = await client()
+    await oauthSignIn(again)
+    expect((await sessionOf(again)).user.email).toBe('old@hershucv.test')
+
+    const context = await client()
+    profile = { sub: 'new', name: 'new', email: 'new@hershucv.test', email_verified: true }
+    const callback = await oauthSignIn(context)
+    expect(callback.status(), await callback.text()).toBe(302)
+    expect(callback.headers().location).toMatch(/\/login\?error=/)
+    expect(await sessionOf(context)).toBeNull()
+    expect((await (await admin.get('/api/admin/users?q=new@')).json()).total).toBe(0)
   })
 
   test('关闭注册后，邮箱和 OAuth 都不能创建新账号', async () => {

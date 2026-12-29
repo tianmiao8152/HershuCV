@@ -17,6 +17,10 @@ describe('paginate', () => {
     expect(paginate([block(300), block(10, true)], 100)).toEqual([[0], [1]])
   })
 
+  it('标题与后续内容合计超过一页时拆开，不裁掉内容', () => {
+    expect(paginate([block(60, true), block(60)], 100)).toEqual([[0], [1]])
+  })
+
   it('空内容与非法页高', () => {
     expect(paginate([], 100)).toEqual([])
     expect(() => paginate([block(1)], 0)).toThrow(RangeError)

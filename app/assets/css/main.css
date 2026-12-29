@@ -1,2 +1,7 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+/* 默认的 500 色阶配白字对比度不足 */
+:root {
+  --ui-primary: var(--ui-color-primary-600);
+}

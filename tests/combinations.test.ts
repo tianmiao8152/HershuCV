@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
+import { createTemplate, deleteTemplate, getStats, listAllTemplates, listAudit, listUsers, saveSiteSettings, updateTemplate, updateUser } from '../server/admin-service'
 import { loadConfig } from '../server/config'
 import { openDatabase, type Database } from '../server/database/client'
 import {
@@ -21,7 +22,9 @@ import {
 } from '../server/database/schema'
 import { consumeRateLimit } from '../server/rate-limit'
 import { createResumeFor, deleteOwnedResume, getOwnedResume, listResumes, NotFoundError, updateOwnedResume } from '../server/resume-service'
+import { getSiteSettings } from '../server/site-settings'
 import type { ResumeDocument } from '../shared/schemas/resume'
+import { createEmptyDocument } from '../shared/utils/resume'
 import { openStorage, type Storage } from '../server/storage/client'
 
 const combinations = [
@@ -161,6 +164,41 @@ describe.each(combinations)('$database + $storage', (combination) => {
     await orm.insert(rateLimit).values({ key: `rate:${key}`, expiresAt })
     const [bucket] = await orm.select().from(rateLimit).where(eq(rateLimit.key, `rate:${key}`))
     expect(bucket!.count).toBe(0)
+  })
+
+  it('后台：统计、搜索、禁用、模板、设置与操作记录，且不含简历标题和正文', async () => {
+    const orm = database.orm
+    const [admin, member] = [`adm-${randomUUID()}`, `mem_${randomUUID()}`]
+    await orm.insert(user).values([admin, member].map(id => ({ id, name: id, email: `${id}@example.com` })))
+    await orm.insert(session).values({ id: `s-${member}`, token: randomUUID(), userId: member, expiresAt: new Date(Date.now() + 60_000) })
+    await createResumeFor(database, member, { title: '机密标题' })
+
+    const stats = await getStats(database)
+    expect(stats.trend).toHaveLength(14)
+    expect(stats.trend.at(-1)!.resumes).toBeGreaterThan(0)
+    const found = await listUsers(database, member.toUpperCase(), 1)
+    expect(found).toMatchObject({ total: 1, items: [{ id: member, resumes: 1 }] })
+    expect(JSON.stringify([stats, found])).not.toContain('机密标题')
+    // 通配符按普通字符处理
+    expect((await listUsers(database, member.replace('mem_', 'mem%'), 1)).total).toBe(0)
+
+    await updateUser(database, admin, member, { disabled: true })
+    expect(await orm.select().from(session).where(eq(session.userId, member))).toHaveLength(0)
+    await expect(updateUser(database, admin, 'missing', { role: 'admin' })).rejects.toBeInstanceOf(NotFoundError)
+
+    const withAvatar = createEmptyDocument()
+    for (const module of withAvatar.modules) if (module.type === 'basic') module.items[0]!.avatarAssetId = randomUUID()
+    const created = await createTemplate(database, admin, { title: '模板', description: '', tags: ['a'], published: false, sortOrder: 1, document: withAvatar })
+    expect(created.document.modules[0]!.items[0]).toMatchObject({ avatarAssetId: null })
+    expect(await updateTemplate(database, admin, created.id, { published: true })).toMatchObject({ published: true, title: '模板' })
+    await deleteTemplate(database, admin, created.id)
+    expect((await listAllTemplates(database)).some(row => row.id === created.id)).toBe(false)
+
+    await saveSiteSettings(database, admin, { allowRegistration: false, announcement: '维护' })
+    expect(await getSiteSettings(database)).toEqual({ allowRegistration: false, announcement: '维护' })
+    await saveSiteSettings(database, admin, { allowRegistration: true, announcement: '' })
+    const actions = (await listAudit(database)).filter(row => row.admin === `${admin}@example.com`).map(row => row.action)
+    expect(actions.sort()).toEqual(['settings.update', 'settings.update', 'template.create', 'template.delete', 'template.update', 'user.update'])
   })
 
   it('同一简历只能有一个分享，唯一约束生效', async () => {

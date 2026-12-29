@@ -19,67 +19,47 @@ export function builtinTitle(type: ModuleType) {
   return { ...BUILTIN_MODULE_TITLES[type] }
 }
 
-function emptyModule<T extends ModuleType>(type: T, item: Record<string, unknown>): ResumeModule {
-  return { id: type, type, title: builtinTitle(type), visible: true, items: [item] } as unknown as ResumeModule
+const text = () => ({ zh: '', en: '' })
+
+/** 某类模块的空白条目。 */
+export function createItem(type: ModuleType): ResumeModule['items'][number] {
+  const base = { id: randomId('item'), visible: true }
+  switch (type) {
+    case 'basic':
+      return { id: base.id, name: text(), headline: text(), phone: '', email: '', location: text(), website: '', links: [], avatarAssetId: null }
+    case 'education':
+      return { ...base, school: text(), major: text(), degree: text(), description: text() }
+    case 'skills':
+      return { ...base, category: text(), keywords: [], description: text() }
+    case 'award':
+    case 'certificate':
+      return { ...base, title: text(), issuer: text(), description: text() }
+    case 'summary':
+    case 'custom':
+      return { ...base, heading: text(), content: text() }
+    default:
+      return { ...base, organization: text(), role: text(), description: text(), tags: [] }
+  }
+}
+
+/** 内置模块每份简历最多一个，用类型作 ID；自定义模块可以有多个。 */
+export function createModule(type: ModuleType): ResumeModule {
+  return {
+    id: type === 'custom' ? randomId('custom') : type,
+    type,
+    title: builtinTitle(type),
+    visible: true,
+    items: [createItem(type)]
+  } as ResumeModule
 }
 
 /** 新建空白简历时的默认文档：常用模块各一个空条目，方便直接填写。 */
 export function createEmptyDocument(template: ResumeTemplate = 'simple'): ResumeDocument {
-  const text = () => ({ zh: '', en: '' })
   return {
     schemaVersion: 1,
     template,
     locales: ['zh', 'en'],
-    modules: [
-      emptyModule('basic', {
-        id: randomId('item'),
-        name: text(),
-        headline: text(),
-        phone: '',
-        email: '',
-        location: text(),
-        website: '',
-        links: [],
-        avatarAssetId: null
-      }),
-      emptyModule('education', {
-        id: randomId('item'),
-        visible: true,
-        school: text(),
-        major: text(),
-        degree: text(),
-        description: text()
-      }),
-      emptyModule('work', {
-        id: randomId('item'),
-        visible: true,
-        organization: text(),
-        role: text(),
-        description: text(),
-        tags: []
-      }),
-      emptyModule('project', {
-        id: randomId('item'),
-        visible: true,
-        organization: text(),
-        role: text(),
-        description: text(),
-        tags: []
-      }),
-      emptyModule('skills', {
-        id: randomId('item'),
-        visible: true,
-        category: text(),
-        keywords: [],
-        description: text()
-      }),
-      emptyModule('summary', {
-        id: randomId('item'),
-        visible: true,
-        heading: text(),
-        content: text()
-      })
-    ],
+    modules: (['basic', 'education', 'work', 'project', 'skills', 'summary'] as const).map(createModule),
     style: { ...DEFAULT_STYLE }
   }
 }

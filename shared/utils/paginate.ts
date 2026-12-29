@@ -15,7 +15,12 @@ export function paginate(blocks: MeasuredBlock[], pageHeight: number): number[][
     let end = start
     while (blocks[end]!.keepWithNext && end + 1 < blocks.length) end++
     const group = blocks.slice(start, end + 1)
-    const height = group.reduce((sum, block) => sum + block.height, 0)
+    let height = group.reduce((sum, block) => sum + block.height, 0)
+    if (group.length > 1 && height > pageHeight) {
+      // 整组放不进一页时只能拆开，否则末尾内容会被裁掉
+      end = start
+      height = group[0]!.height
+    }
 
     if (page.length && used + height > pageHeight) {
       pages.push(page)

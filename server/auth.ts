@@ -8,6 +8,7 @@ import { CLIENT_IP_HEADER } from './client-ip'
 import * as schema from './database/schema'
 import { consumeRateLimit } from './rate-limit'
 import { useServices, type Services } from './services'
+import { getSiteSettings } from './site-settings'
 
 const SECRET_KEY = 'auth_secret'
 
@@ -142,6 +143,16 @@ function buildAuth(services: Services, secret: string) {
       }
     },
     databaseHooks: {
+      user: {
+        create: {
+          // 后台的注册开关可随时修改，因此在创建时检查；邮箱注册和第三方登录都经过这里
+          before: async () => {
+            if (!(await getSiteSettings(database)).allowRegistration) {
+              throw new APIError('FORBIDDEN', { code: 'REGISTRATION_CLOSED', message: '本站暂未开放注册' })
+            }
+          }
+        }
+      },
       session: {
         create: {
           before: async (newSession) => {

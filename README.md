@@ -14,10 +14,10 @@
 git clone https://github.com/tianmiao8152/HershuCV.git
 cd HershuCV
 docker build -t hershucv .
-docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -v hershucv-data:/data hershucv
+docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=you@example.com -v hershucv-data:/data hershucv
 ```
 
-打开 `http://localhost:3000` 即可使用。配置域名、邮件、PostgreSQL 或 S3，以及备份、迁移和升级，见[自部署文档](docs/自部署.md)。
+把 `you@example.com` 换成你的邮箱，然后打开 `http://localhost:3000` 即可使用。注册默认关闭，只有这个邮箱可以注册并成为管理员，之后可以在后台开放注册。配置域名、邮件、PostgreSQL 或 S3，以及备份、迁移和升级，见[自部署文档](docs/自部署.md)。
 
 ## 开发
 

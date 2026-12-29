@@ -29,6 +29,13 @@ async function snapshot({ resumeId, assetUrl, token }) {
 }
 
 if (mode === 'seed') {
+  // 默认不开放注册，只有 ADMIN_EMAIL 可以注册
+  const denied = await fetch(`${base}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { origin: base, 'content-type': 'application/json' },
+    body: JSON.stringify({ ...login, email: 'other@hershucv.test', name: '其他人' })
+  })
+  assert.equal(denied.status, 403)
   cookie = cookieOf(await call('POST', '/api/auth/sign-up/email', { ...login, name: '演练' }))
   const { asset } = await json('POST', '/api/assets', { data: PNG })
   const { resume } = await json('POST', '/api/resumes', { title: '演练简历' })

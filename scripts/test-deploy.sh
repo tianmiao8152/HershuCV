@@ -50,7 +50,7 @@ if [[ -n $found ]]; then
 fi
 
 step '全新环境启动'
-docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -v hershucv-data:/data hershucv
+docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=drill@hershucv.test -v hershucv-data:/data hershucv
 healthy pglite local
 check seed
 

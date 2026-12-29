@@ -1,6 +1,6 @@
 # HershuCV
 
-免费开源的中英双语简历生成器。
+免费开源的中英双语简历生成器。在线使用：<https://cv.tianmiao.fun>
 
 - 不用登录就能编辑，内容自动保存在浏览器中；登录后可以保存到云端并在线分享。
 - 一份简历包含中文和英文两个版本，日期、顺序和联系方式共用。
@@ -34,6 +34,7 @@ npm run dev
 ## 文档
 
 - [自部署](docs/自部署.md)：启动、配置、备份恢复、存储迁移、升级
+- [公共服务部署](docs/公共服务部署.md)：EdgeOne 上的部署、更新、回滚
 - [工程基础](docs/工程基础.md)：目录、数据库迁移、自动化检查
 - [接口与认证](docs/接口与认证.md)
 - [编辑器与打印](docs/编辑器与打印.md)
@@ -41,4 +42,4 @@ npm run dev
 
 ## 许可证
 
-项目许可证尚未确定。随附的 Noto Sans SC 字体使用 [OFL 1.1](public/licenses/noto-sans-sc.txt)。
+[GNU GPL v3](LICENSE)。随附的 Noto Sans SC 字体使用 [OFL 1.1](public/licenses/noto-sans-sc.txt)。

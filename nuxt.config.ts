@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+
 // EdgeOne 沿用 node-server 预设，运行时无法可靠识别平台，因此在构建时固定部署目标
 const deployTarget = process.env.npm_lifecycle_event === 'build:edgeone' ? 'edgeone' : 'server'
 
@@ -27,6 +29,17 @@ export default defineNuxtConfig({
   },
   nitro: {
     replace: { __DEPLOY_TARGET__: JSON.stringify(deployTarget) }
+  },
+  hooks: {
+    'nitro:init'(nitro) {
+      if (deployTarget !== 'edgeone') return
+      // EdgeOne 会改写输出目录，因此在构建完成后按实际目录处理
+      nitro.hooks.hook('compiled', async () => {
+        const { copyLinks } = await import('./scripts/copy-links.mjs')
+        const count = await copyLinks(join(nitro.options.output.serverDir, 'node_modules'))
+        nitro.logger.info(`已将 ${count} 个目录链接替换为真实文件`)
+      })
+    }
   },
   app: {
     head: {

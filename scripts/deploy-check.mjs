@@ -5,15 +5,14 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const [mode, base, stateFile] = process.argv.slice(2)
 const login = { email: 'drill@hershucv.test', password: 'deploy drill password' }
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 let cookie = ''
 
 async function call(method, path, body) {
-  const form = body instanceof FormData
   const response = await fetch(base + path, {
     method,
-    headers: { origin: base, cookie, ...(body && !form && { 'content-type': 'application/json' }) },
-    body: form ? body : body && JSON.stringify(body)
+    headers: { origin: base, cookie, ...(body && { 'content-type': 'application/json' }) },
+    body: body && JSON.stringify(body)
   })
   assert.ok(response.ok, `${method} ${path} 返回 ${response.status}`)
   return response
@@ -31,9 +30,7 @@ async function snapshot({ resumeId, assetUrl, token }) {
 
 if (mode === 'seed') {
   cookie = cookieOf(await call('POST', '/api/auth/sign-up/email', { ...login, name: '演练' }))
-  const form = new FormData()
-  form.append('file', new Blob([PNG], { type: 'image/png' }), 'avatar.png')
-  const { asset } = await json('POST', '/api/assets', form)
+  const { asset } = await json('POST', '/api/assets', { data: PNG })
   const { resume } = await json('POST', '/api/resumes', { title: '演练简历' })
   const basic = resume.document.modules.find(module => module.type === 'basic').items[0]
   Object.assign(basic, { name: { zh: '张三🌟', en: 'San Zhang' }, avatarAssetId: asset.id })

@@ -6,8 +6,10 @@ import { errorText } from '~/utils/resume-files'
 interface Audit { id: string, action: string, targetId: string | null, detail: Record<string, unknown>, createdAt: string, admin: string | null }
 
 const toast = useToast()
-const { data, error } = await useFetch<{ settings: SiteSettings, registrationLocked: boolean }>('/api/admin/settings')
-const { data: audit, refresh: refreshAudit } = await useFetch<{ items: Audit[] }>('/api/admin/audit')
+const [{ data, error }, { data: audit, refresh: refreshAudit }] = await Promise.all([
+  useFetch<{ settings: SiteSettings, registrationLocked: boolean }>('/api/admin/settings'),
+  useFetch<{ items: Audit[] }>('/api/admin/audit')
+])
 const form = reactive<SiteSettings>({ allowRegistration: true, announcement: '', ...data.value?.settings })
 const busy = ref(false)
 

@@ -6,8 +6,10 @@ import { errorText, type CloudResume } from '~/utils/resume-files'
 interface Row { id: string, title: string, description: string, tags: string[], published: boolean, sortOrder: number, document: ResumeDocument }
 
 const toast = useToast()
-const { data, error, refresh } = await useFetch<{ items: Row[] }>('/api/admin/templates')
-const { data: mine } = await useFetch<{ items: { id: string, title: string }[] }>('/api/resumes')
+const [{ data, error, refresh }, { data: mine }] = await Promise.all([
+  useFetch<{ items: Row[] }>('/api/admin/templates'),
+  useFetch<{ items: { id: string, title: string }[] }>('/api/resumes')
+])
 const sources = computed(() => (mine.value?.items ?? []).map(item => ({ label: item.title, value: item.id })))
 
 const open = ref(false)

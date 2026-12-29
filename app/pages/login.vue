@@ -1,6 +1,6 @@
 <script setup lang="ts">
 interface Options { registration: boolean, emailVerification: boolean, passwordReset: boolean, github: boolean, oauth: { providerId: string, name: string } | null }
-type Mode = 'signin' | 'signup' | 'forgot' | 'reset'
+type Mode = 'signin' | 'signup' | 'forgot' | 'reset' | 'verify'
 
 const route = useRoute()
 const { user, ensure, refresh } = useAccount()
@@ -9,7 +9,10 @@ const { data: options } = await useFetch<Options>('/api/auth-options')
 
 /** 重置密码邮件会带着 token 回到本页 */
 const token = typeof route.query.token === 'string' ? route.query.token : ''
-const mode = ref<Mode>(token ? 'reset' : 'signin')
+/** 验证邮件带着 verify 打开本页，点击按钮后才验证 */
+const verifyToken = typeof route.query.verify === 'string' ? route.query.verify : ''
+const toast = useToast()
+const mode = ref<Mode>(token ? 'reset' : verifyToken ? 'verify' : 'signin')
 const form = reactive({ name: '', email: '', password: '' })
 const error = ref('')
 const notice = ref('')
@@ -28,10 +31,10 @@ if (typeof route.query.error === 'string') error.value = CALLBACK_ERRORS[route.q
 
 useHead({ title: '登录 · HershuCV' })
 onMounted(async () => {
-  if (mode.value !== 'reset' && await ensure()) await navigateTo(redirect, { replace: true })
+  if (mode.value !== 'reset' && mode.value !== 'verify' && await ensure()) await navigateTo(redirect, { replace: true })
 })
 
-const TITLES: Record<Mode, string> = { signin: '登录', signup: '注册', forgot: '找回密码', reset: '设置新密码' }
+const TITLES: Record<Mode, string> = { signin: '登录', signup: '注册', forgot: '找回密码', reset: '设置新密码', verify: '验证邮箱' }
 
 function change(next: Mode) {
   mode.value = next
@@ -47,6 +50,17 @@ async function submit() {
   unverified.value = false
   const email = form.email.trim()
   try {
+    if (mode.value === 'verify') {
+      await $fetch('/api/auth/verify-email', { query: { token: verifyToken } })
+      if (!await refresh()) {
+        change('signin')
+        notice.value = '邮箱已验证，请登录。'
+        return
+      }
+      toast.add({ title: '注册成功，已自动登录', color: 'success' })
+      await navigateTo(redirect, { replace: true })
+      return
+    }
     if (mode.value === 'forgot') {
       await post('request-password-reset', { email, redirectTo: '/login' })
       notice.value = '如果该邮箱已注册，重置密码的邮件会在几分钟内送达。'
@@ -63,7 +77,7 @@ async function submit() {
       await post('sign-up/email', { name: form.name.trim() || email.split('@')[0], email, password: form.password, callbackURL: redirect })
       if (options.value?.emailVerification) {
         change('signin')
-        notice.value = `验证邮件已发送到 ${email}，点击其中的链接即可完成注册。`
+        notice.value = `验证邮件已发送到 ${email}，请打开其中的链接完成注册。`
         return
       }
     } else {
@@ -117,17 +131,20 @@ async function social(provider: string) {
       </template>
     </UAlert>
 
-    <form v-if="!user || mode === 'reset'" class="mt-6 space-y-4" @submit.prevent="submit">
+    <form v-if="!user || mode === 'reset' || mode === 'verify'" class="mt-6 space-y-4" @submit.prevent="submit">
+      <p v-if="mode === 'verify'">
+        点击下面的按钮完成注册并登录。如果你没有注册过 HershuCV，请关闭此页。
+      </p>
       <UFormField v-if="mode === 'signup'" label="昵称">
         <UInput v-model="form.name" class="w-full" autocomplete="nickname" :maxlength="50" />
       </UFormField>
-      <UFormField v-if="mode !== 'reset'" label="邮箱">
+      <UFormField v-if="mode !== 'reset' && mode !== 'verify'" label="邮箱">
         <UInput v-model="form.email" class="w-full" type="email" autocomplete="email" required />
       </UFormField>
-      <UFormField v-if="mode !== 'forgot'" :label="mode === 'reset' ? '新密码' : '密码'" :help="mode === 'signin' ? undefined : '至少 8 位'">
+      <UFormField v-if="mode !== 'forgot' && mode !== 'verify'" :label="mode === 'reset' ? '新密码' : '密码'" :help="mode === 'signin' ? undefined : '至少 8 位'">
         <UInput v-model="form.password" class="w-full" type="password" :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'" :minlength="mode === 'signin' ? undefined : 8" :maxlength="128" required />
       </UFormField>
-      <UButton block type="submit" :label="{ signin: '登录', signup: '注册', forgot: '发送重置邮件', reset: '保存新密码' }[mode]" :loading="busy" />
+      <UButton block type="submit" :label="{ signin: '登录', signup: '注册', forgot: '发送重置邮件', reset: '保存新密码', verify: '完成验证' }[mode]" :loading="busy" />
     </form>
 
     <div class="mt-4 flex justify-between text-sm">
@@ -139,7 +156,7 @@ async function social(provider: string) {
       </template>
     </div>
 
-    <div v-if="mode !== 'reset' && (options?.github || options?.oauth)" class="mt-6 space-y-2">
+    <div v-if="mode !== 'reset' && mode !== 'verify' && (options?.github || options?.oauth)" class="mt-6 space-y-2">
       <USeparator label="或" />
       <UButton v-if="options.github" block variant="outline" color="neutral" label="使用 GitHub 登录" :disabled="busy" @click="social('github')" />
       <UButton v-if="options.oauth" block variant="outline" color="neutral" :label="`使用 ${options.oauth.name} 登录`" :disabled="busy" @click="social(options.oauth.providerId)" />

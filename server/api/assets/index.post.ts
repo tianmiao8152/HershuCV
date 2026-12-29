@@ -1,18 +1,21 @@
 import { randomUUID } from 'node:crypto'
-import { createError, readMultipartFormData } from 'h3'
+import { createError } from 'h3'
+import { z } from 'zod'
 import { requireUser } from '../../auth/session'
 import { asset } from '../../database/schema'
 import { ImageError, reencodeImage } from '../../image'
 import { consumeRateLimit } from '../../rate-limit'
 import { useServices } from '../../services'
-import { limitBodySize } from '../../utils/http'
+import { readBodyValidated } from '../../utils/http'
 
 const MAX_BYTES = 2 * 1024 * 1024
+const TOO_LARGE = '文件不能超过 2MB'
+// EdgeOne 会把请求体当作文本转发，二进制上传会损坏，因此用 Base64 传输
+const bodySchema = z.strictObject({ data: z.base64().min(1) })
 
 /** 上传图片（头像等）。校验大小和真实类型，重新编码后保存。 */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
-  limitBodySize(event, MAX_BYTES + 64 * 1024, '文件不能超过 2MB')
   const { database, storage } = await useServices()
 
   const limit = await consumeRateLimit(database, `asset-upload:${user.id}`, 60, 3600)
@@ -21,18 +24,15 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 429, statusMessage: 'Too Many Requests', message: '上传过于频繁，请稍后再试' })
   }
 
-  const parts = await readMultipartFormData(event).catch(() => undefined)
-  const file = parts?.find(part => part.name === 'file' && part.data?.length)
-  if (!file) {
-    throw createError({ statusCode: 400, statusMessage: 'Bad Request', message: '请使用 multipart/form-data 上传，文件字段名为 file' })
-  }
-  if (file.data.length > MAX_BYTES) {
-    throw createError({ statusCode: 413, statusMessage: 'Payload Too Large', message: '文件不能超过 2MB' })
+  const body = await readBodyValidated(event, bodySchema, Math.ceil(MAX_BYTES / 3) * 4 + 1024, TOO_LARGE)
+  const file = Buffer.from(body.data, 'base64')
+  if (file.length > MAX_BYTES) {
+    throw createError({ statusCode: 413, statusMessage: 'Payload Too Large', message: TOO_LARGE })
   }
 
   let image: ReturnType<typeof reencodeImage>
   try {
-    image = reencodeImage(file.data)
+    image = reencodeImage(file)
   } catch (error) {
     if (error instanceof ImageError) {
       throw createError({ statusCode: 415, statusMessage: 'Unsupported Media Type', message: error.message })

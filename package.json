@@ -2,6 +2,7 @@
   "name": "hershucv",
   "version": "0.0.0",
   "private": true,
+  "license": "GPL-3.0-only",
   "type": "module",
   "packageManager": "npm@10.9.8",
   "engines": {
@@ -11,6 +12,7 @@
     "dev": "nuxt dev",
     "build": "nuxt build && node scripts/build-data.mjs",
     "build:edgeone": "nuxt build",
+    "deploy:edgeone": "node scripts/deploy-edgeone.mjs",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "db:generate": "drizzle-kit generate",

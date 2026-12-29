@@ -52,12 +52,24 @@ test('账号页面：注册验证、重发邮件、找回密码、改昵称和�
   await page.getByLabel('密码').fill('first password')
   await page.getByRole('button', { name: '注册', exact: true }).click()
   await expect(page.getByText('验证邮件已发送到')).toBeVisible()
-  const verify = await linkIn('/api/auth/verify-email')
+  const verify = await linkIn('/login?verify=')
   await signIn(page, 'first password')
   await page.getByRole('button', { name: '重新发送验证邮件' }).click()
   await expect(page.getByText('验证邮件已重新发送')).toBeVisible()
   await page.goto(verify)
+  await page.getByRole('button', { name: '完成验证' }).click()
   await expect(page).toHaveURL(`${server.baseURL}/resumes`)
+  await expect(page.getByText('注册成功，已自动登录').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: '账号中的简历' })).toBeVisible()
+
+  // 再次打开同一链接，或打开无效链接
+  await page.context().clearCookies()
+  await page.goto(verify)
+  await page.getByRole('button', { name: '完成验证' }).click()
+  await expect(page.getByText('邮箱已验证，请登录')).toBeVisible()
+  await page.goto(`${server.baseURL}/login?verify=wrong`)
+  await page.getByRole('button', { name: '完成验证' }).click()
+  await expect(page.getByText('链接无效或已过期')).toBeVisible()
 
   // 找回密码
   await page.context().clearCookies()

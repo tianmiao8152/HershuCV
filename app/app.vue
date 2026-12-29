@@ -5,6 +5,7 @@ import { zh_cn } from '@nuxt/ui/locale'
 <template>
   <UApp :locale="zh_cn">
     <NuxtRouteAnnouncer />
+    <NuxtLoadingIndicator color="var(--ui-primary)" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

@@ -96,9 +96,14 @@ function buildAuth(services: Services, secret: string) {
       expiresIn: 3600,
       autoSignInAfterVerification: true,
       sendOnSignUp: !!mailer,
-      sendVerificationEmail: async ({ user, url }) => {
+      sendVerificationEmail: async ({ user, url, token }) => {
         await limitMail('verify', user.email)
-        await requireMailer().sendVerification(user.email, user.name, url)
+        // 邮箱的安全扫描会自动打开邮件里的链接，因此链接只打开确认页，由用户点击后才验证
+        const page = new URL('/login', url)
+        page.searchParams.set('verify', token)
+        const redirect = new URL(url).searchParams.get('callbackURL')
+        if (redirect) page.searchParams.set('redirect', redirect)
+        await requireMailer().sendVerification(user.email, user.name, page.href)
       }
     },
     socialProviders: auth.github

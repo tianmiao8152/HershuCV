@@ -42,8 +42,8 @@ function avatar() {
   return PNG.sync.write(image)
 }
 
-const upload = (context: APIRequestContext, buffer: Buffer, mimeType = 'image/png') =>
-  context.post('/api/assets', { multipart: { file: { name: 'a.png', mimeType, buffer } } })
+const upload = (context: APIRequestContext, buffer: Buffer) =>
+  context.post('/api/assets', { data: { data: buffer.toString('base64') } })
 
 test('双账号：不能读取、修改、复制、分享或删除他人的简历和文件', async () => {
   server = await startServer(dataDir)
@@ -166,6 +166,7 @@ test('上传只接受真实的图片且限制大小', async () => {
   // 图片末尾夹带其他内容
   expect((await upload(alice, Buffer.concat([avatar(), Buffer.from('<script>1</script>')]))).status()).toBe(415)
   expect((await upload(alice, Buffer.alloc(3 * 1024 * 1024))).status()).toBe(413)
+  expect((await alice.post('/api/assets', { data: { data: '不是 Base64' } })).status()).toBe(400)
 })
 
 test('未配置 APP_URL 也能注册登录；第三方登录默认关闭', async () => {

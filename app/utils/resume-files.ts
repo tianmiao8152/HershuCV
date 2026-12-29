@@ -46,10 +46,16 @@ export async function loadAvatar(id: string, assetId: string): Promise<Blob | un
   return isLocalId(id) ? getLocalAvatar(assetId) : $fetch<Blob>(`/api/assets/${assetId}`, { responseType: 'blob' })
 }
 
+const readDataUrl = (blob: Blob) => new Promise<string>((done, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => done(reader.result as string)
+  reader.onerror = () => reject(reader.error)
+  reader.readAsDataURL(blob)
+})
+
 export async function uploadAvatar(blob: Blob): Promise<string> {
-  const form = new FormData()
-  form.append('file', blob, 'avatar')
-  const { asset } = await $fetch<{ asset: { id: string } }>('/api/assets', { method: 'POST', body: form })
+  const data = (await readDataUrl(blob)).split(',')[1]
+  const { asset } = await $fetch<{ asset: { id: string } }>('/api/assets', { method: 'POST', body: { data } })
   return asset.id
 }
 
@@ -86,12 +92,7 @@ const exportSchema = z.object({
 export async function exportJson(id: string, source: LoadedResume) {
   const assetId = basicInfoOf(source.document)?.avatarAssetId
   const blob = assetId ? await loadAvatar(id, assetId).catch(() => undefined) : undefined
-  const avatar = blob && await new Promise<string>((done, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => done(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(blob)
-  })
+  const avatar = blob && await readDataUrl(blob)
   const content = { format: 'hershucv', version: 1, title: safeTitle(source.title), document: withAvatar(source.document, null), avatar }
   downloadBlob(new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }), `${safeTitle(source.title)}.json`)
 }

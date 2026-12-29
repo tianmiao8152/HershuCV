@@ -15,8 +15,13 @@ export function limitBodySize(event: H3Event, maxBytes: number, message: string)
 }
 
 /** 读取并校验 JSON 请求体；失败返回 400 与可读的错误列表，不泄露内部细节。 */
-export async function readBodyValidated<S extends z.ZodType>(event: H3Event, schema: S): Promise<z.infer<S>> {
-  limitBodySize(event, MAX_JSON_BYTES, '提交的内容不能超过 1MB')
+export async function readBodyValidated<S extends z.ZodType>(
+  event: H3Event,
+  schema: S,
+  maxBytes = MAX_JSON_BYTES,
+  tooLarge = '提交的内容不能超过 1MB'
+): Promise<z.infer<S>> {
+  limitBodySize(event, maxBytes, tooLarge)
   let raw: unknown
   try {
     raw = await readBody(event)

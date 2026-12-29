@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, request as playwrightRequest, test } from '@playwright/test'
+import { expect, request as playwrightRequest, test, type APIRequestContext } from '@playwright/test'
 import { extractLinks, startServer, startTestSmtpServer, type ServerHandle } from './server-helper'
 
 let dataDir: string
@@ -32,10 +32,14 @@ function newClient() {
   return playwrightRequest.newContext({ baseURL: server.baseURL, extraHTTPHeaders: { Origin: server.baseURL } })
 }
 
+/** 确认页上的按钮调用的接口。 */
+const confirm = (context: APIRequestContext, link: string) =>
+  context.get('/api/auth/verify-email', { params: { token: new URL(link).searchParams.get('verify')! } })
+
 async function verifyMail(email: string) {
   const mail = await smtp.waitForMail(item => item.to.includes(email))
   expect(mail.subject).toContain('验证')
-  const link = extractLinks(mail).find(url => url.includes('/api/auth/verify-email'))!
+  const link = extractLinks(mail).find(url => url.includes('/login?verify='))!
   expect(link).toBeTruthy()
   return link
 }
@@ -52,8 +56,12 @@ test('邮箱注册需要验证，验证后可登录并访问云端接口', async
   expect(early.status()).toBe(403)
 
   const link = await verifyMail(email)
-  const verified = await context.get(link, { maxRedirects: 0 })
-  expect([302, 307, 200]).toContain(verified.status())
+  // 邮箱的安全扫描会自动打开链接，仅打开不能完成验证
+  const scanner = await newClient()
+  expect((await scanner.get(link)).status()).toBe(200)
+  expect((await context.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })).status()).toBe(403)
+  await scanner.dispose()
+  expect((await confirm(context, link)).status()).toBe(200)
 
   const signIn = await context.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
   expect(signIn.status()).toBe(200)
@@ -91,7 +99,7 @@ test('重置密码邮件可以修改密码', async () => {
   const email = 'reset@hershucv.test'
   const context = await newClient()
   await context.post('/api/auth/sign-up/email', { data: { email, password: PASSWORD, name: '重置' } })
-  await context.get(await verifyMail(email), { maxRedirects: 0 })
+  await confirm(context, await verifyMail(email))
 
   const requestReset = await context.post('/api/auth/request-password-reset', { data: { email, redirectTo: `${server.baseURL}/reset-password` } })
   expect(requestReset.status()).toBe(200)
@@ -121,7 +129,7 @@ test('管理员邮箱自动获得 admin 角色，普通用户不是管理员', a
   const context = await newClient()
   const email = 'admin@hershucv.test'
   await context.post('/api/auth/sign-up/email', { data: { email, password: PASSWORD, name: '管理员' } })
-  await context.get(await verifyMail(email), { maxRedirects: 0 })
+  await confirm(context, await verifyMail(email))
   const signIn = await context.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
   expect((await signIn.json()).user.role).toBe('admin')
   await context.dispose()

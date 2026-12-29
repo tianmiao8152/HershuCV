@@ -292,6 +292,18 @@ test('管理后台：普通用户被拒绝；禁用用户、发布模板、公�
   await page.goto(url('/admin'))
   await expect(page.getByText('云端简历')).toBeVisible()
 
+  // 切换栏目较慢时显示加载状态，不停留在原来的内容
+  await page.route('**/api/admin/users*', async (route) => {
+    await new Promise(done => setTimeout(done, 1500))
+    await route.continue()
+  })
+  await page.getByRole('link', { name: '用户', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: '正在读取' })).toBeVisible()
+  await expect(page.getByText('云端简历')).toBeHidden()
+  await expect(page.getByTestId('user-row').first()).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: '正在读取' })).toBeHidden()
+  await page.unroute('**/api/admin/users*')
+
   await page.goto(url('/admin/templates'))
   await page.getByRole('button', { name: '新建模板' }).click()
   await page.getByRole('combobox', { name: '内容来自我的简历' }).click()

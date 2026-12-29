@@ -29,12 +29,10 @@ run() {
 # PGlite 只允许单进程访问，因此在服务停止后用一次性容器读写
 offline() {
   docker run --rm -v "$volume:/data" "$image" node --input-type=module -e "
-    import { readFileSync, writeFileSync } from 'node:fs'
-    import { createRequire } from 'node:module'
-    import { pathToFileURL } from 'node:url'
-    const entry = createRequire('/app/.output/server/index.mjs').resolve('@electric-sql/pglite')
-    const m = await import(pathToFileURL(entry).href)
-    const db = await (m.PGlite ?? m.default.PGlite).create('/data/pglite')
+    import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+    // 镜像内只带 Nitro 追踪到的文件，没有 CJS 入口，直接导入 ESM 入口
+    const m = await import('/app/.output/server/node_modules/@electric-sql/pglite/dist/index.js')
+    const db = await m.PGlite.create('/data/pglite')
     $1
     await db.close()
   "
@@ -42,7 +40,7 @@ offline() {
 
 run
 docker stop "$name" >/dev/null
-offline "await db.query(\"insert into app_setting (key, value) values ('marker', '42')\"); writeFileSync('/data/uploads/marker.txt', 'kept')"
+offline "await db.query(\"insert into app_setting (key, value) values ('marker', '42')\"); mkdirSync('/data/uploads', { recursive: true }); writeFileSync('/data/uploads/marker.txt', 'kept')"
 docker rm "$name" >/dev/null
 
 run

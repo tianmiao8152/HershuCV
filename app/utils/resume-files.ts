@@ -106,7 +106,7 @@ export async function importJson(file: File, cloud: boolean): Promise<string> {
     throw new Error('文件不是合法的 JSON')
   }
   const parsed = exportSchema.safeParse(raw)
-  if (!parsed.success) throw new Error('文件不是 HershuCV 导出的简历，或内容已损坏')
+  if (!parsed.success) throw new Error('文件不是鹤书简历导出的简历，或内容已损坏')
   const { title, document, avatar } = parsed.data
   return createResume(cloud, title, document, avatar ? await (await fetch(avatar)).blob() : undefined)
 }

@@ -23,7 +23,7 @@ const pages = ref(0)
 const sharing = ref(false)
 const preview = useTemplateRef('preview')
 
-useHead({ title: () => `${title.value || '编辑简历'} · HershuCV` })
+useHead({ title: () => title.value || '编辑简历' })
 
 onMounted(async () => {
   await ensure()

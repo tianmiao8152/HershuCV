@@ -1,5 +1,6 @@
 {
   "name": "hershucv",
+  "description": "鹤书简历 HershuCV | 在线简历生成器 | 一纸鹤书，以待知音",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-only",
@@ -9,6 +10,7 @@
     "node": ">=22.22.3"
   },
   "scripts": {
+    "icons": "node scripts/build-icons.mjs",
     "dev": "nuxt dev",
     "build": "nuxt build && node scripts/build-data.mjs",
     "build:edgeone": "nuxt build",

@@ -31,7 +31,7 @@ const CALLBACK_ERRORS: Record<string, string> = {
 }
 if (typeof route.query.error === 'string') error.value = CALLBACK_ERRORS[route.query.error] ?? '登录没有完成，请重试；如果本站已关闭注册，新账号无法登录'
 
-useHead({ title: '登录 · HershuCV' })
+useHead({ title: '登录' })
 onMounted(async () => {
   if (mode.value !== 'reset' && mode.value !== 'verify' && await ensure()) await navigateTo(redirect, { replace: true })
 })
@@ -135,7 +135,7 @@ async function social(provider: string) {
 
     <form v-if="!user || mode === 'reset' || mode === 'verify'" class="mt-6 space-y-4" @submit.prevent="submit">
       <p v-if="mode === 'verify'">
-        点击下面的按钮完成注册并登录。如果你没有注册过 HershuCV，请关闭此页。
+        点击下面的按钮完成注册并登录。如果你没有注册过鹤书简历，请关闭此页。
       </p>
       <p v-if="mode === 'signup' && !options?.registration">
         本站暂未开放注册，只有站点配置的管理员邮箱可以注册。

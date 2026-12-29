@@ -7,7 +7,7 @@ import { duplicateResume, errorText, exportJson, importJson, loadResume } from '
 
 interface CloudItem { id: string, title: string, template: ResumeTemplate, updatedAt: string, shareEnabled: boolean | null }
 
-useHead({ title: '我的简历 · HershuCV' })
+useHead({ title: '我的简历' })
 const toast = useToast()
 const { user, ensure } = useAccount()
 const { create, creating } = useNewResume()

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { BRAND } from '#shared/brand'
+
 const { user, loaded, ensure, signOut } = useAccount()
 const toast = useToast()
 const { data: site } = await useFetch('/api/site')
@@ -27,7 +29,10 @@ async function logout() {
   <div class="flex min-h-dvh flex-col">
     <header class="sticky top-0 z-20 border-b border-default bg-default">
       <UContainer class="flex h-14 items-center gap-1 sm:gap-2">
-        <NuxtLink to="/" class="mr-2 text-lg font-semibold">HershuCV</NuxtLink>
+        <NuxtLink to="/" class="mr-1 flex shrink-0 items-center gap-2 text-lg font-semibold sm:mr-3" :aria-label="`${BRAND.name} 首页`">
+          <img src="/favicon.svg" alt="" width="28" height="28">
+          <span class="hidden min-[26rem]:inline">{{ BRAND.shortName }}<span class="ml-1.5 hidden text-base font-normal text-muted md:inline">HershuCV</span></span>
+        </NuxtLink>
         <UButton to="/templates" variant="ghost" color="neutral" label="模板" />
         <UButton to="/resumes" variant="ghost" color="neutral" label="我的简历" />
         <div class="flex-1" />
@@ -44,7 +49,10 @@ async function logout() {
       <slot />
     </main>
     <footer class="border-t border-default py-6 text-center text-sm text-muted">
-      HershuCV 免费开源 · <a class="underline" href="https://github.com/tianmiao8152/HershuCV" target="_blank" rel="noopener">源代码</a> · <NuxtLink to="/privacy" class="underline">隐私政策</NuxtLink>
+      <p class="mb-2">
+        {{ BRAND.name }} · {{ BRAND.slogan }}
+      </p>
+      免费开源 · <a class="underline" :href="BRAND.repository" target="_blank" rel="noopener">源代码</a> · <NuxtLink to="/privacy" class="underline">隐私政策</NuxtLink>
     </footer>
   </div>
 </template>

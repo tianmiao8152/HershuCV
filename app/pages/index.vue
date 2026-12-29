@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BRAND } from '#shared/brand'
 import { createEmptyDocument } from '#shared/utils/resume'
 import { SAMPLE_TEMPLATES } from '#shared/utils/sample-templates'
 
@@ -9,11 +10,19 @@ const sample = SAMPLE_TEMPLATES[1]!.document
 <template>
   <UContainer class="grid items-center gap-10 py-12 lg:grid-cols-2 lg:py-20">
     <div class="space-y-6">
-      <h1 class="text-3xl font-semibold sm:text-4xl">
-        一份简历，中英双版
-      </h1>
+      <div class="space-y-3">
+        <h1 class="text-3xl font-semibold sm:text-4xl">
+          {{ BRAND.name }}
+        </h1>
+        <p class="text-xl">
+          {{ BRAND.tagline }}
+        </p>
+        <p class="text-lg text-primary">
+          {{ BRAND.slogan }}
+        </p>
+      </div>
       <p class="text-lg text-muted">
-        免费开源的简历生成器。不用登录就能开始写，内容自动保存在本机；登录后可存入账号、在线分享。
+        免费开源，一份简历包含中英文两版。不用登录就能开始写，内容自动保存在本机；登录后可存入账号、在线分享。
       </p>
       <div class="flex flex-wrap gap-3">
         <UButton size="lg" label="新建空白简历" :loading="creating" @click="create('未命名简历', createEmptyDocument())" />

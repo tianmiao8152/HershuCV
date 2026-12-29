@@ -3,7 +3,7 @@ import { clearBackups } from '~/utils/drafts'
 import { downloadBlob, errorText } from '~/utils/resume-files'
 
 definePageMeta({ middleware: 'auth' })
-useHead({ title: '账号设置 · HershuCV' })
+useHead({ title: '账号设置' })
 
 const toast = useToast()
 const { user, refresh } = useAccount()

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>鹤书简历 HershuCV</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b88d8" />
+      <stop offset="1" stop-color="#005a9e" />
+    </linearGradient>
+  </defs>
+  <rect id="tile" width="64" height="64" rx="14" fill="url(#bg)" />
+  <g id="crane">
+    <path d="M40 45 57 24 47 51 34 54Z" fill="#b8dcf7" />
+    <path d="M6 25 16 14 33 46 27 47 15 25Z" fill="#fff" />
+    <path d="M22 45 34 54 47 45 34 38Z" fill="#dceefb" />
+    <path d="M26 44 41 8 48 44 36 48Z" fill="#fff" />
+    <path d="M41 8 48 44 38 47Z" fill="#cfe7fa" />
+  </g>
+</svg>

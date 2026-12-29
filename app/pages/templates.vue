@@ -11,7 +11,7 @@ const tags = computed(() => [...new Set(items.value.flatMap(item => item.tags))]
 const tag = ref('')
 const shown = computed(() => tag.value ? items.value.filter(item => item.tags.includes(tag.value)) : items.value)
 
-useHead({ title: '简历模板 · HershuCV' })
+useHead({ title: '简历模板' })
 </script>
 
 <template>

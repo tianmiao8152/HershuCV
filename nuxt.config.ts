@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { BRAND } from './shared/brand'
 
 // EdgeOne 沿用 node-server 预设，运行时无法可靠识别平台，因此在构建时固定部署目标
 const deployTarget = process.env.npm_lifecycle_event === 'build:edgeone' ? 'edgeone' : 'server'
@@ -44,8 +45,26 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'zh-CN' },
-      title: 'HershuCV',
-      meta: [{ name: 'description', content: '免费开源的中英双语简历生成器，免登录即可编辑，支持自行部署。' }]
+      title: BRAND.title,
+      // 分享图需要完整网址，在 app.vue 中按站点地址生成
+      meta: [
+        { name: 'description', content: BRAND.description },
+        { name: 'application-name', content: BRAND.name },
+        { name: 'apple-mobile-web-app-title', content: BRAND.shortName },
+        { name: 'theme-color', content: '#0f6cbd' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:locale', content: 'zh_CN' },
+        { property: 'og:site_name', content: BRAND.name },
+        { property: 'og:title', content: BRAND.title },
+        { property: 'og:description', content: BRAND.description },
+        { name: 'twitter:card', content: 'summary_large_image' }
+      ],
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' }
+      ]
     }
   }
 })

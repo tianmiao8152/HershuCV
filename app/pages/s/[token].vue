@@ -16,7 +16,7 @@ const assetId = basicInfoOf(resume.document)?.avatarAssetId
 const avatarUrl = assetId ? `/api/share/${token}/assets/${assetId}` : undefined
 const print = () => window.print()
 
-useHead({ title: resume.title, meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
+useHead({ title: resume.title, titleTemplate: null, meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
 </script>
 
 <template>
@@ -34,7 +34,7 @@ useHead({ title: resume.title, meta: [{ name: 'robots', content: 'noindex, nofol
       <ResumePreview :document="resume.document" :locale="locale" :avatar-url="avatarUrl" />
     </main>
     <footer class="pb-6 text-center text-xs text-muted print:hidden">
-      由 <NuxtLink to="/" class="underline">HershuCV</NuxtLink> 制作
+      由 <NuxtLink to="/" class="underline">鹤书简历 HershuCV</NuxtLink> 制作
     </footer>
   </div>
 </template>

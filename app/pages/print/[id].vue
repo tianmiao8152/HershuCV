@@ -20,7 +20,8 @@ const ready = ref(false)
 let printed = false
 
 // 浏览器用页面标题作为 PDF 的默认文件名
-useHead({ title: () => resume.value?.title ?? '打印简历' })
+// 浏览器用页面标题作为 PDF 的默认文件名，因此不加站点名
+useHead({ title: () => resume.value?.title ?? '打印简历', titleTemplate: null })
 
 onMounted(async () => {
   unsupported.value = /MicroMessenger/i.test(navigator.userAgent)

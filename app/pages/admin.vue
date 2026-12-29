@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
-useHead({ title: '管理后台 · HershuCV' })
+useHead({ title: '管理后台' })
 const { isLoading } = useLoadingIndicator()
 const links = [
   { label: '看板', to: '/admin', exact: true },

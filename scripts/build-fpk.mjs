@@ -1,11 +1,14 @@
-// 生成飞牛安装包 dist/hershucv-<版本>.fpk。先执行 npm run build，再执行 npm run build:fpk。
+// 生成飞牛安装包。先执行 npm run build，再执行 npm run build:fpk。
 // 默认下载飞牛官方的 fnpack 并核对 SHA-256；也可以用 FNPACK 指定本机已有的 fnpack。
-// 设置 FNPACK_KEY 和 FNPACK_CERT（文件路径）时签名，否则生成未签名的包，只能手动安装，不能上架。
+// 设置 FNPACK_KEY 和 FNPACK_CERT（文件路径）时签名并校验，生成 dist/hershucv-<版本>.fpk；
+// 否则生成 dist/hershucv-<版本>-unsigned.fpk，只能手动安装，不能上架。
+// --prebuilt：直接使用已准备好的 dist/fnos/hershucv，不重新复制构建结果。
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { copyLinks } from './copy-links.mjs'
+import { checkKeyPair, verifyPackage } from './verify-fpk.mjs'
 
 const FNPACK_VERSION = '1.3.4'
 const FNPACK_FILES = {
@@ -16,6 +19,8 @@ const FNPACK_FILES = {
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const root = resolve('dist/fnos')
 const target = join(root, 'hershucv')
+const { FNPACK_KEY: key, FNPACK_CERT: cert } = process.env
+if (!key !== !cert) throw new Error('FNPACK_KEY 与 FNPACK_CERT 必须同时设置')
 
 async function fnpack() {
   if (process.env.FNPACK) return process.env.FNPACK
@@ -37,38 +42,47 @@ async function fnpack() {
   return path
 }
 
-if (!existsSync('.output/server/index.mjs')) throw new Error('没有找到 .output，请先执行 npm run build')
-if (existsSync('.output/nitro.json') && JSON.parse(readFileSync('.output/nitro.json', 'utf8')).preset?.includes('edgeone')) {
-  throw new Error('.output 是 EdgeOne 的构建结果，请重新执行 npm run build')
+async function prepare() {
+  if (!existsSync('.output/server/index.mjs')) throw new Error('没有找到 .output，请先执行 npm run build')
+  if (existsSync('.output/nitro.json') && JSON.parse(readFileSync('.output/nitro.json', 'utf8')).preset?.includes('edgeone')) {
+    throw new Error('.output 是 EdgeOne 的构建结果，请重新执行 npm run build')
+  }
+
+  rmSync(root, { recursive: true, force: true })
+  cpSync('fnos', target, { recursive: true })
+  cpSync('.output/server', join(target, 'app/server'), { recursive: true, verbatimSymlinks: false })
+  cpSync('.output/public', join(target, 'app/public'), { recursive: true })
+  cpSync('drizzle', join(target, 'app/drizzle'), { recursive: true })
+  cpSync('LICENSE', join(target, 'LICENSE'))
+  await copyLinks(join(target, 'app/server/node_modules'))
+
+  // 脚本在 Windows 上检出时可能带 CRLF，在飞牛上会无法执行
+  const texts = ['manifest', ...['cmd', 'config', 'wizard'].flatMap(dir => readdirSync(join(target, dir)).map(name => join(dir, name)))]
+  for (const name of texts) {
+    const path = join(target, name)
+    let text = readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
+    if (name === 'manifest') text = text.replace(/^version=.*$/m, `version=${version}`)
+    writeFileSync(path, text)
+    if (name.startsWith('cmd')) chmodSync(path, 0o755)
+  }
 }
 
-rmSync(root, { recursive: true, force: true })
-cpSync('fnos', target, { recursive: true })
-cpSync('.output/server', join(target, 'app/server'), { recursive: true, verbatimSymlinks: false })
-cpSync('.output/public', join(target, 'app/public'), { recursive: true })
-cpSync('drizzle', join(target, 'app/drizzle'), { recursive: true })
-cpSync('LICENSE', join(target, 'LICENSE'))
-await copyLinks(join(target, 'app/server/node_modules'))
+if (key && cert) checkKeyPair(key, cert)
+if (!process.argv.includes('--prebuilt')) await prepare()
+else if (!existsSync(join(target, 'manifest'))) throw new Error('没有找到 dist/fnos/hershucv，请先执行 npm run build:fpk')
 
-// 脚本在 Windows 上检出时可能带 CRLF，在飞牛上会无法执行
-const texts = ['manifest', ...['cmd', 'config', 'wizard'].flatMap(dir => readdirSync(join(target, dir)).map(name => join(dir, name)))]
-for (const name of texts) {
-  const path = join(target, name)
-  let text = readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
-  if (name === 'manifest') text = text.replace(/^version=.*$/m, `version=${version}`)
-  writeFileSync(path, text)
-  if (name.startsWith('cmd')) chmodSync(path, 0o755)
-}
-
-const { FNPACK_KEY: key, FNPACK_CERT: cert } = process.env
-if (!key !== !cert) throw new Error('FNPACK_KEY 与 FNPACK_CERT 必须同时设置')
 const signing = key && cert ? ['--key', resolve(key), '--cert', resolve(cert)] : ['--nosign']
+for (const name of readdirSync(root).filter(name => name.endsWith('.fpk'))) rmSync(join(root, name))
 execFileSync(await fnpack(), ['build', '--directory', target, ...signing], { cwd: root, stdio: 'inherit' })
 
 const built = readdirSync(root).find(name => name.endsWith('.fpk'))
 if (!built) throw new Error('fnpack 没有生成 .fpk 文件')
-const output = `dist/hershucv-${version}.fpk`
-rmSync(output, { force: true })
+const outputDir = process.env.FPK_OUTPUT_DIR || 'dist'
+mkdirSync(outputDir, { recursive: true })
+// 清除之前的安装包，避免已签名和未签名的包混在一起
+for (const name of readdirSync(outputDir).filter(name => /^hershucv-.*\.fpk$/.test(name))) rmSync(join(outputDir, name))
+const output = join(outputDir, `hershucv-${version}${key ? '' : '-unsigned'}.fpk`)
 renameSync(join(root, built), output)
+const state = verifyPackage(output, cert)
 const data = readFileSync(output)
-console.log(`${basename(output)} ${(data.length / 1048576).toFixed(1)} MB ${key ? '已签名' : '未签名'} sha256=${createHash('sha256').update(data).digest('hex')}`)
+console.log(`${basename(output)} ${(data.length / 1048576).toFixed(1)} MB sha256=${createHash('sha256').update(data).digest('hex')} ${state}`)

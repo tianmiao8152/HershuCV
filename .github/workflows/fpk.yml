@@ -1,5 +1,9 @@
 name: Build fpk
 
+# build 生成未签名的包，不接触签名材料。
+# v* 标签和在 main 上手动运行时，sign 任务从 Environment release 读取签名材料：
+#   都未配置：给出警告，使用文件名带 -unsigned 的未签名包；只配置一项或校验失败：任务失败。
+
 on:
   workflow_dispatch:
   push:
@@ -45,8 +49,71 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run build:fpk
+      - run: bash scripts/test-fpk-sign.sh
       - run: cd dist && sha256sum *.fpk | tee SHA256SUMS
+      # 打包为 tar 以保留可执行权限，供 sign 任务使用
+      - run: tar -cf dist/fnos-package.tar -C dist fnos/hershucv
       - uses: actions/upload-artifact@v4
+        with:
+          name: fnos-package
+          path: dist/fnos-package.tar
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hershucv-fpk-unsigned
+          path: |
+            dist/*.fpk
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  # 不安装 npm 依赖，避免第三方代码接触私钥
+  sign:
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    outputs:
+      artifact: ${{ steps.sign.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: fnos-package
+          path: dist
+      - run: tar -xf dist/fnos-package.tar -C dist && rm dist/fnos-package.tar
+      - name: 签名并校验
+        id: sign
+        env:
+          FNOS_SIGNING_KEY: ${{ secrets.FNOS_SIGNING_KEY }}
+          FNOS_SIGNING_CERT: ${{ secrets.FNOS_SIGNING_CERT }}
+        run: |
+          if [ -z "$FNOS_SIGNING_KEY$FNOS_SIGNING_CERT" ]; then
+            echo '::warning::没有配置签名材料（密钥 FNOS_SIGNING_KEY、FNOS_SIGNING_CERT），本次安装包未签名，只能手动安装，不能上架'
+            echo '### 安装包未签名' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -z "$FNOS_SIGNING_KEY" ] || [ -z "$FNOS_SIGNING_CERT" ]; then
+            echo '::error::签名配置不完整：密钥 FNOS_SIGNING_KEY 和 FNOS_SIGNING_CERT 必须同时设置'
+            exit 1
+          fi
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$FNOS_SIGNING_KEY" > "$dir/developer.key"
+          printf '%s\n' "$FNOS_SIGNING_CERT" > "$dir/developer.crt"
+          unset FNOS_SIGNING_KEY FNOS_SIGNING_CERT
+          FNPACK_KEY="$dir/developer.key" FNPACK_CERT="$dir/developer.crt" node scripts/build-fpk.mjs --prebuilt
+          node scripts/verify-fpk.mjs dist/*.fpk --cert "$dir/developer.crt" | tee -a "$GITHUB_STEP_SUMMARY"
+          chmod 644 dist/*.fpk
+          (cd dist && sha256sum *.fpk | tee SHA256SUMS)
+          echo 'artifact=hershucv-fpk' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.artifact
         with:
           name: hershucv-fpk
           path: |
@@ -54,9 +121,10 @@ jobs:
             dist/SHA256SUMS
           if-no-files-found: error
 
-  # 同一个安装包在两种架构上分别演练安装、升级和卸载
+  # 同一个安装包在两种架构上分别演练安装、升级和卸载；有已签名的包时使用它
   test:
-    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
+    needs: [build, sign]
     strategy:
       fail-fast: false
       matrix:
@@ -70,14 +138,14 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          name: hershucv-fpk
+          name: ${{ needs.sign.outputs.artifact || 'hershucv-fpk-unsigned' }}
           path: dist
       - run: cd dist && sha256sum -c SHA256SUMS
       - run: uname -m && bash scripts/test-fpk.sh dist/*.fpk
 
   release:
     if: github.ref_type == 'tag'
-    needs: test
+    needs: [sign, test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -85,7 +153,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: hershucv-fpk
+          name: ${{ needs.sign.outputs.artifact || 'hershucv-fpk-unsigned' }}
           path: dist
       - name: 上传到 Release
         env:
@@ -93,4 +161,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          # 重新运行时删除旧的安装包，避免已签名和未签名的包同时存在
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name | select(endswith(".fpk"))' |
+            while read -r name; do gh release delete-asset "$GITHUB_REF_NAME" "$name" --yes; done
           gh release upload "$GITHUB_REF_NAME" dist/*.fpk dist/SHA256SUMS --clobber

@@ -1,0 +1,131 @@
+name: Build Docker image
+
+# PR 和 main：只构建和检查，不发布。
+# v* 标签：发布 <版本>、<主版本>.<次版本> 和 latest。
+# 在 main 上手动运行：发布 edge 和 sha-<提交>。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.event_name }}-${{ github.ref }}
+  # 发布过程不中断，避免两个仓库的内容不一致
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-latest }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    name: verify (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: hershucv
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.arch }},mode=max
+      - run: bash scripts/test-image.sh hershucv
+      # 部署和迁移与架构无关，只演练一次
+      - if: matrix.arch == 'amd64'
+        run: bash scripts/test-deploy.sh
+
+  # main 和 PR 的测试由 Test 工作流执行，这里只在发布前运行
+  test:
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: [verify, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: 核对标签与项目版本
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::标签 $GITHUB_REF_NAME 与 package.json 的版本 $version 不一致"
+            exit 1
+          fi
+      - name: 确定发布到哪些仓库
+        id: target
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          images="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            images="$images"$'\n'"docker.io/${DOCKERHUB_USERNAME,,}/hershucv"
+            echo 'dockerhub=true' >> "$GITHUB_OUTPUT"
+          elif [ -n "$DOCKERHUB_USERNAME$DOCKERHUB_TOKEN" ]; then
+            echo '::error::Docker Hub 配置不完整：变量 DOCKERHUB_USERNAME 和密钥 DOCKERHUB_TOKEN 必须同时设置'
+            exit 1
+          else
+            echo '::warning::没有配置 Docker Hub（变量 DOCKERHUB_USERNAME、密钥 DOCKERHUB_TOKEN），本次只发布到 GitHub Packages'
+          fi
+          { echo 'images<<EOF'; echo "$images"; echo EOF; } >> "$GITHUB_OUTPUT"
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.target.outputs.images }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,enable=${{ github.ref == 'refs/heads/main' }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/login-action@v3
+        if: steps.target.outputs.dockerhub == 'true'
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        id: push
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=amd64
+      - name: 核对各仓库的标签指向同一个镜像
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          echo "### 已发布 \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+          while read -r tag; do
+            actual=$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')
+            echo "$tag $actual"
+            if [ "$actual" != "$DIGEST" ]; then
+              echo "::error::$tag 与本次构建的镜像不一致"
+              exit 1
+            fi
+            echo "- \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$TAGS"

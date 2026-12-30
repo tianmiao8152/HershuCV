@@ -10,7 +10,7 @@
 
 [在线使用](https://cv.tianmiao.fun) · [自部署](docs/自部署.md) · [反馈问题](https://github.com/tianmiao8152/HershuCV/issues)
 
-[![CI](https://github.com/tianmiao8152/HershuCV/actions/workflows/ci.yml/badge.svg)](https://github.com/tianmiao8152/HershuCV/actions/workflows/ci.yml)
+[![Test](https://github.com/tianmiao8152/HershuCV/actions/workflows/test.yml/badge.svg)](https://github.com/tianmiao8152/HershuCV/actions/workflows/test.yml)
 [![许可证：GPL v3](https://img.shields.io/badge/license-GPL--3.0-0078d4)](LICENSE)
 
 </div>

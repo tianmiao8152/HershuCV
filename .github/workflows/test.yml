@@ -1,15 +1,18 @@
-name: CI
+name: Test
 
 on:
   push:
     branches: [main]
   pull_request:
+  # 发布镜像前由 docker.yml 调用
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # 被其他工作流调用时 github.workflow 是调用方的名称，不会与单独运行的测试互相取消
+  group: test-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -41,12 +44,3 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build:edgeone
-
-  image:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -t hershucv .
-      - run: bash scripts/test-image.sh hershucv
-      - run: bash scripts/test-deploy.sh

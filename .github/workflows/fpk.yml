@@ -1,18 +1,28 @@
-name: 飞牛安装包
+name: Build fpk
 
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
     branches: [main]
-    paths:
+    paths: &paths
       - fnos/**
       - scripts/*fpk*
+      - scripts/copy-links.mjs
       - package.json
-      - .github/workflows/fnos.yml
+      - package-lock.json
+      - nuxt.config.ts
+      - .github/workflows/fpk.yml
+  pull_request:
+    paths: *paths
 
 permissions:
   contents: read
+
+concurrency:
+  group: fpk-${{ github.event_name }}-${{ github.ref }}
+  # 发布标签时不中断
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   build:

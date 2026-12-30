@@ -1,4 +1,5 @@
-FROM node:22-bookworm-slim AS build
+# 构建结果与架构无关，发布多架构镜像时只在构建机的架构上构建一次
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund

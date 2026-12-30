@@ -104,8 +104,7 @@ jobs:
           umask 077
           dir=$(mktemp -d)
           trap 'rm -rf "$dir"' EXIT
-          printf '%s\n' "$FNOS_SIGNING_KEY" > "$dir/developer.key"
-          printf '%s\n' "$FNOS_SIGNING_CERT" > "$dir/developer.crt"
+          node scripts/fpk-material.mjs "$dir"
           unset FNOS_SIGNING_KEY FNOS_SIGNING_CERT
           FNPACK_KEY="$dir/developer.key" FNPACK_CERT="$dir/developer.crt" node scripts/build-fpk.mjs --prebuilt
           node scripts/verify-fpk.mjs dist/*.fpk --cert "$dir/developer.crt" | tee -a "$GITHUB_STEP_SUMMARY"

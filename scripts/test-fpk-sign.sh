@@ -53,6 +53,43 @@ rejects '证书不是有效的 PEM 证书' sign "$work/a.key" "$work/a.key"
 rejects 'Certificate platform mismatch' sign "$work/other.key" "$work/other.crt"
 rejects 'Packing failed' sign "$work/ca.key" "$work/ca.crt"
 
+echo '== 读取 GitHub 中填写的签名材料'
+mkdir -p "$work/m"
+material() { FNOS_SIGNING_KEY=$1 FNOS_SIGNING_CERT=$2 node scripts/fpk-material.mjs "$work/m"; }
+# accepts <说明> <私钥> <证书>：规范化后必须与原来的证书和私钥相同
+accepts() {
+  rm -f "$work"/m/*
+  material "$2" "$3" >"$work/log" 2>&1 || { cat "$work/log"; die "应当接受：$1"; }
+  [[ $(openssl x509 -in "$work/m/developer.crt" -noout -fingerprint -sha256) == "$print" ]] || die "$1：证书改变"
+  [[ $(openssl pkey -in "$work/m/developer.key" -pubout) == "$pub" ]] || die "$1：私钥改变"
+  if grep -qF -- "${line:0:24}" "$work/log" || grep -qF -- "${certline:0:24}" "$work/log"; then die "$1：日志含有签名材料"; fi
+  echo "已接受：$1"
+}
+key=$(cat "$work/a.key"); crt=$(cat "$work/a.crt"); csr=$(cat "$work/a.csr")
+print=$(openssl x509 -in "$work/a.crt" -noout -fingerprint -sha256)
+pub=$(openssl pkey -in "$work/a.key" -pubout)
+certline=$(sed -n 3p "$work/a.crt")
+b64() { openssl base64 -A; }
+accepts '标准 PEM' "$key" "$crt"
+sign "$work/m/developer.key" "$work/m/developer.crt" >"$work/log" 2>&1 || { cat "$work/log"; die '规范化后签名失败'; }
+accepts 'BOM 和 CRLF' "$(printf '\xef\xbb\xbf%s' "${key//$'\n'/$'\r\n'}")" "$(printf '\xef\xbb\xbf%s' "${crt//$'\n'/$'\r\n'}")"
+accepts '换行写成 \n 并带引号' "\"${key//$'\n'/\\n}\"" "\"${crt//$'\n'/\\n}\""
+accepts '换行变成空格' "${key//$'\n'/ }" "${crt//$'\n'/ }"
+accepts '换行丢失' "${key//$'\n'/}" "${crt//$'\n'/}"
+accepts 'PEM 的 Base64 编码' "$(b64 <"$work/a.key")" "$(b64 <"$work/a.crt")"
+accepts 'DER 的 Base64 编码' "$(openssl pkcs8 -topk8 -nocrypt -in "$work/a.key" -outform DER | b64)" "$(openssl x509 -in "$work/a.crt" -outform DER | b64)"
+accepts '附带上级证书' "$key" "$(cat "$work/ca.crt" "$work/a.crt")"
+rejects 'FNOS_SIGNING_KEY 填写的是证书，可能与 FNOS_SIGNING_CERT 填反了' material "$crt" "$key"
+rejects 'FNOS_SIGNING_CERT 填写的是私钥' material "$key" "$key"
+rejects '填写的是证书请求 developer.csr' material "$key" "$csr"
+rejects 'FNOS_SIGNING_CERT 内容不完整' material "$key" "$(sed '5,8d' "$work/a.crt")"
+rejects 'BEGIN 或 END 行不完整' material "$key" "$(sed '$d' "$work/a.crt")"
+rejects '含有 Base64 以外的字符' material "$key" "$(sed '3s/^./*/' "$work/a.crt")"
+rejects '没有 BEGIN 行，也不是 Base64 编码' material "$key" './developer.crt'
+rejects '带有口令' material "$(openssl pkcs8 -topk8 -in "$work/a.key" -passout pass:test)" "$crt"
+rejects '私钥与证书不匹配' material "$(cat "$work/b.key")" "$crt"
+rejects 'FNOS_SIGNING_CERT 是空的' material "$key" ' '
+
 echo '== 被改动或标错的安装包'
 rejects '包内证书不是配置的证书' verify "$fpk" --cert "$work/b.crt"
 rejects '含有签名文件' verify "$fpk" --unsigned

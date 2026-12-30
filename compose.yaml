@@ -1,7 +1,6 @@
 services:
   hershucv:
-    build: .
-    image: hershucv
+    image: tianmiao8152/hershucv
     container_name: hershucv
     restart: unless-stopped
     ports:

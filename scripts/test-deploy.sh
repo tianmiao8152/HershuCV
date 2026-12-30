@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 按 docs/自部署.md 的命令演练部署、备份恢复和存储迁移。需要已构建的 hershucv 镜像。
+# 按 docs/自部署.md 的命令演练部署、备份恢复和存储迁移。需要本机已有 tianmiao8152/hershucv 镜像。
 # 会创建并删除名为 hershucv* 的容器和数据卷，只应在 CI 或专用环境运行。
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -41,26 +41,26 @@ healthy() {
 check() { node scripts/deploy-check.mjs "$1" "$site" "$work/state.json"; }
 
 step '镜像内没有密钥和多余文件，以普通用户运行'
-[[ $(docker run --rm hershucv id -u) == 1000 ]]
-docker inspect --format '{{join .Config.Env "\n"}}' hershucv
-found=$(docker run --rm hershucv sh -c "find /app /data \( -name '.env*' -o -name '.git' -o -name '*.pem' -o -name '*.key' \); grep -rlE 'ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|AKIA[0-9A-Z]{16}|AKID[A-Za-z0-9]{20}|PRIVATE KEY-----[^A-Za-z]{0,4}MII' /app || true")
+[[ $(docker run --rm tianmiao8152/hershucv id -u) == 1000 ]]
+docker inspect --format '{{join .Config.Env "\n"}}' tianmiao8152/hershucv
+found=$(docker run --rm tianmiao8152/hershucv sh -c "find /app /data \( -name '.env*' -o -name '.git' -o -name '*.pem' -o -name '*.key' \); grep -rlE 'ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|AKIA[0-9A-Z]{16}|AKID[A-Za-z0-9]{20}|PRIVATE KEY-----[^A-Za-z]{0,4}MII' /app || true")
 if [[ -n $found ]]; then
   echo "镜像内有可疑文件：$found" >&2
   exit 1
 fi
 
 step '全新环境启动'
-docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=drill@hershucv.test -v hershucv-data:/data hershucv
+docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=drill@hershucv.test -v hershucv-data:/data tianmiao8152/hershucv
 healthy pglite local
 check seed
 
 step '备份本地数据，删除容器和数据卷后恢复'
 docker stop hershucv
-docker run --rm --user root -v hershucv-data:/data:ro -v "$work:/backup" hershucv tar -czf /backup/hershucv.tar.gz -C /data .
+docker run --rm --user root -v hershucv-data:/data:ro -v "$work:/backup" tianmiao8152/hershucv tar -czf /backup/hershucv.tar.gz -C /data .
 docker rm hershucv
 docker volume rm hershucv-data
-docker run --rm --user root -v hershucv-restored:/data -v "$work:/backup:ro" hershucv tar -xzf /backup/hershucv.tar.gz -C /data
-docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -v hershucv-restored:/data hershucv
+docker run --rm --user root -v hershucv-restored:/data -v "$work:/backup:ro" tianmiao8152/hershucv tar -xzf /backup/hershucv.tar.gz -C /data
+docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -v hershucv-restored:/data tianmiao8152/hershucv
 healthy pglite local
 check verify
 
@@ -89,15 +89,15 @@ EOF
 
 step '迁移：本地 → PostgreSQL + S3'
 docker stop hershucv
-docker run --rm --network hershucv-net --env-file "$work/new.env" -v hershucv-restored:/data hershucv node .output/server/data.mjs database
-docker run --rm --network hershucv-net --env-file "$work/new.env" -v hershucv-restored:/data hershucv node .output/server/data.mjs files
+docker run --rm --network hershucv-net --env-file "$work/new.env" -v hershucv-restored:/data tianmiao8152/hershucv node .output/server/data.mjs database
+docker run --rm --network hershucv-net --env-file "$work/new.env" -v hershucv-restored:/data tianmiao8152/hershucv node .output/server/data.mjs files
 docker rm hershucv
-if docker run --rm --network hershucv-net --env-file "$work/new.env" -v hershucv-restored:/data hershucv node .output/server/data.mjs database; then
+if docker run --rm --network hershucv-net --env-file "$work/new.env" -v hershucv-restored:/data tianmiao8152/hershucv node .output/server/data.mjs database; then
   echo '目标数据库非空时不应再次写入' >&2
   exit 1
 fi
 # 不挂载数据卷，确认内容只来自外部服务
-docker run -d --name hershucv --network hershucv-net --env-file "$work/new.env" -p 3000:3000 hershucv
+docker run -d --name hershucv --network hershucv-net --env-file "$work/new.env" -p 3000:3000 tianmiao8152/hershucv
 healthy postgres s3
 check verify
 
@@ -118,9 +118,9 @@ check verify
 step '迁移：PostgreSQL + S3 → 本地'
 docker rm -f hershucv
 sed 's/^/SOURCE_/' "$work/new.env" >"$work/source.env"
-docker run --rm --network hershucv-net --env-file "$work/source.env" -v hershucv-back:/data hershucv node .output/server/data.mjs database
-docker run --rm --network hershucv-net --env-file "$work/source.env" -v hershucv-back:/data hershucv node .output/server/data.mjs files
-docker run -d --name hershucv -p 3000:3000 -v hershucv-back:/data hershucv
+docker run --rm --network hershucv-net --env-file "$work/source.env" -v hershucv-back:/data tianmiao8152/hershucv node .output/server/data.mjs database
+docker run --rm --network hershucv-net --env-file "$work/source.env" -v hershucv-back:/data tianmiao8152/hershucv node .output/server/data.mjs files
+docker run -d --name hershucv -p 3000:3000 -v hershucv-back:/data tianmiao8152/hershucv
 healthy pglite local
 check verify
 docker rm -f hershucv

@@ -43,10 +43,10 @@
 需要 Docker。把 `you@example.com` 换成你的邮箱：
 
 ```bash
-docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=you@example.com -v hershucv-data:/data ghcr.io/tianmiao8152/hershucv:edge
+docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=you@example.com -v hershucv-data:/data tianmiao8152/hershucv
 ```
 
-`edge` 是开发版镜像，支持 x86_64 和 ARM64；也可以[从源码构建](docs/自部署.md#启动)。
+镜像发布在 [Docker Hub](https://hub.docker.com/r/tianmiao8152/hershucv)，支持 x86_64 和 ARM64；也可以[从源码构建](docs/自部署.md#启动)。
 
 打开 <http://localhost:3000> 即可开始写简历。需要账号时，在登录页选择“注册管理员账号”，用上面的邮箱注册。
 

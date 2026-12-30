@@ -52,7 +52,7 @@ jobs:
       - run: bash scripts/test-fpk-sign.sh
       - run: cd dist && sha256sum *.fpk | tee SHA256SUMS
       # 打包为 tar 以保留可执行权限，供 sign 任务使用
-      - run: tar -cf dist/fnos-package.tar -C dist fnos/hershucv
+      - run: tar -cf dist/fnos-package.tar -C dist fnos/com.tianmiao.HershuCV
       - uses: actions/upload-artifact@v4
         with:
           name: fnos-package

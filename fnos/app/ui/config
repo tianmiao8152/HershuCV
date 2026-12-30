@@ -1,6 +1,6 @@
 {
   ".url": {
-    "hershucv.main": {
+    "com.tianmiao.HershuCV.main": {
       "title": "鹤书简历",
       "icon": "images/icon_{0}.png",
       "type": "url",

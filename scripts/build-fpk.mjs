@@ -2,7 +2,7 @@
 // 默认下载飞牛官方的 fnpack 并核对 SHA-256；也可以用 FNPACK 指定本机已有的 fnpack。
 // 设置 FNPACK_KEY 和 FNPACK_CERT（文件路径）时签名并校验，生成 dist/hershucv-<版本>.fpk；
 // 否则生成 dist/hershucv-<版本>-unsigned.fpk，只能手动安装，不能上架。
-// --prebuilt：直接使用已准备好的 dist/fnos/hershucv，不重新复制构建结果。
+// --prebuilt：直接使用已准备好的 dist/fnos/<包名>，不重新复制构建结果。
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,7 +18,8 @@ const FNPACK_FILES = {
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const root = resolve('dist/fnos')
-const target = join(root, 'hershucv')
+const appname = readFileSync('fnos/manifest', 'utf8').match(/^appname=(\S+)/m)[1]
+const target = join(root, appname)
 const { FNPACK_KEY: key, FNPACK_CERT: cert } = process.env
 if (!key !== !cert) throw new Error('FNPACK_KEY 与 FNPACK_CERT 必须同时设置')
 
@@ -69,7 +70,7 @@ async function prepare() {
 
 if (key && cert) checkKeyPair(key, cert)
 if (!process.argv.includes('--prebuilt')) await prepare()
-else if (!existsSync(join(target, 'manifest'))) throw new Error('没有找到 dist/fnos/hershucv，请先执行 npm run build:fpk')
+else if (!existsSync(join(target, 'manifest'))) throw new Error(`没有找到 dist/fnos/${appname}，请先执行 npm run build:fpk`)
 
 const signing = key && cert ? ['--key', resolve(key), '--cert', resolve(cert)] : ['--nosign']
 for (const name of readdirSync(root).filter(name => name.endsWith('.fpk'))) rmSync(join(root, name))

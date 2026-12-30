@@ -9,7 +9,7 @@ root=$(mktemp -d)
 port=${TEST_PORT:-3865}
 base="http://127.0.0.1:$port"
 
-export TRIM_APPNAME=hershucv TRIM_SERVICE_PORT=$port
+export TRIM_APPNAME=com.tianmiao.HershuCV TRIM_SERVICE_PORT=$port
 export TRIM_APPDEST="$root/target" TRIM_PKGETC="$root/etc" TRIM_PKGVAR="$root/var" TRIM_TEMP_LOGFILE="$root/message"
 app="$root/app"
 
@@ -62,6 +62,9 @@ done
   const check = (ok, text) => { if (!ok) throw new Error(text) }
   const entry = json("../target/ui/config")[".url"][manifest.desktop_applaunchname]
   check(manifest.version === process.env.VERSION, `安装包版本 ${manifest.version} 与项目版本 ${process.env.VERSION} 不一致`)
+  // 包名不能再改：系统用它识别应用和数据目录，改动后已安装的应用无法升级
+  check(manifest.appname === process.env.TRIM_APPNAME, `包名 ${manifest.appname} 不正确`)
+  check(manifest.desktop_applaunchname === `${manifest.appname}.main`, "入口 ID 必须以包名为前缀")
   check(entry?.port === manifest.service_port, "入口端口与 manifest 不一致")
   check(json("config/privilege").defaults["run-as"] === "package", "应用必须以专用用户运行")
   json("config/resource")
@@ -120,6 +123,22 @@ echo 'S3_BUCKET=partial' >> "$TRIM_PKGETC/hershucv.env"
 ! bash "$app/cmd/main" start || die '配置不完整时不应启动成功'
 grep 'S3 配置不完整' "$TRIM_TEMP_LOGFILE"
 sed -i.bak '/^S3_BUCKET=/d' "$TRIM_PKGETC/hershucv.env"
+
+step '从旧包名迁移：按 docs/飞牛部署.md 备份并恢复到新的目录'
+bash "$app/cmd/main" stop
+tar -czf "$root/migrate.tar.gz" -C "$TRIM_PKGVAR" data -C "$TRIM_PKGETC" hershucv.env
+export TRIM_PKGETC="$root/new/etc" TRIM_PKGVAR="$root/new/var"
+unpack
+wizard_admin_email= bash "$app/cmd/install_callback"
+bash "$app/cmd/main" start
+expect 403 POST /api/auth/sign-up/email '{"name":"second","email":"second@example.com","password":"test-password-1"}'
+bash "$app/cmd/main" stop
+rm -rf "${TRIM_PKGVAR:?}/data"
+tar -xzf "$root/migrate.tar.gz" -C "$TRIM_PKGVAR" data
+tar -xzf "$root/migrate.tar.gz" -C "$TRIM_PKGETC" hershucv.env
+grep -qx 'ADMIN_EMAIL=second@example.com' "$TRIM_PKGETC/hershucv.env"
+bash "$app/cmd/main" start
+expect 200 POST /api/auth/sign-in/email '{"email":"second@example.com","password":"test-password-1"}'
 
 step '卸载：默认保留数据，重新安装后可用；选择删除时清除'
 bash "$app/cmd/main" start

@@ -40,11 +40,12 @@ expect() { local want=$1; shift; local got; got=$(request "$@"); [ "$got" = "$wa
 
 step '包结构'
 unpack
-for path in manifest config/privilege config/resource ICON.PNG ICON_256.PNG LICENSE wizard/install wizard/config wizard/uninstall \
+for path in manifest config/privilege config/resource ICON.PNG ICON_256.PNG wizard/install wizard/config wizard/uninstall \
   cmd/{common,main,install_init,install_callback,upgrade_init,upgrade_callback,uninstall_init,uninstall_callback,config_init,config_callback}; do
   [ -s "$app/$path" ] || die "缺少 $path"
 done
-for path in server/index.mjs public/favicon.svg drizzle/meta/_journal.json ui/config ui/images/icon_64.png ui/images/icon_256.png; do
+[ -z "$(find "$app" -maxdepth 1 \( -iname '*licen[sc]e*' -o -iname 'copying*' \))" ] || die '包根目录有许可证文件，安装时可能要求同意协议'
+for path in COPYING server/index.mjs public/favicon.svg drizzle/meta/_journal.json ui/config ui/images/icon_64.png ui/images/icon_256.png; do
   [ -s "$TRIM_APPDEST/$path" ] || die "应用文件缺少 $path"
 done
 for script in "$app"/cmd/*; do

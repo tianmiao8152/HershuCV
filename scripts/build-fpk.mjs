@@ -54,7 +54,8 @@ async function prepare() {
   cpSync('.output/server', join(target, 'app/server'), { recursive: true, verbatimSymlinks: false })
   cpSync('.output/public', join(target, 'app/public'), { recursive: true })
   cpSync('drizzle', join(target, 'app/drizzle'), { recursive: true })
-  cpSync('LICENSE', join(target, 'LICENSE'))
+  // 不放在包根目录，以免飞牛在安装时要求同意协议；GPL 要求附带许可证全文，因此放在应用文件中
+  cpSync('LICENSE', join(target, 'app/COPYING'))
   await copyLinks(join(target, 'app/server/node_modules'))
 
   // 脚本在 Windows 上检出时可能带 CRLF，在飞牛上会无法执行

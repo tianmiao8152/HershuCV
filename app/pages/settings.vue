@@ -8,7 +8,8 @@ useHead({ title: '账号设置' })
 const toast = useToast()
 const { user, refresh } = useAccount()
 const name = ref(user.value?.name ?? '')
-const password = reactive({ current: '', next: '' })
+const password = reactive({ current: '', next: '', confirm: '' })
+const confirmField = useTemplateRef('confirmField')
 const hasPassword = ref(true)
 const deleting = ref(false)
 const confirmText = ref('')
@@ -47,9 +48,9 @@ const saveName = () => run('name', async () => {
   await refresh()
 }, '昵称已保存')
 
-const savePassword = () => run('password', async () => {
+const savePassword = () => confirmField.value?.validate() && run('password', async () => {
   await $fetch('/api/auth/change-password', { method: 'POST', body: { currentPassword: password.current, newPassword: password.next, revokeOtherSessions: true } })
-  password.current = password.next = ''
+  password.current = password.next = password.confirm = ''
 }, '密码已修改，其他设备需要重新登录')
 
 const exportData = () => run('export', async () => {
@@ -102,6 +103,7 @@ async function deleteAccount() {
           <UFormField label="新密码" help="至少 8 位">
             <UInput v-model="password.next" type="password" class="w-full" autocomplete="new-password" required :minlength="8" :maxlength="128" />
           </UFormField>
+          <PasswordConfirmField ref="confirmField" v-model="password.confirm" :password="password.next" label="重复新密码" />
           <UButton type="submit" label="修改密码" :loading="busy === 'password'" />
         </form>
 

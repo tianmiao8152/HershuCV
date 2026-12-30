@@ -42,7 +42,8 @@ async function register(page: Page, name: string) {
   await page.getByRole('button', { name: '注册账号' }).click()
   await page.getByLabel('昵称').fill(name)
   await page.getByLabel('邮箱').fill(email)
-  await page.getByLabel('密码').fill(PASSWORD)
+  await page.getByLabel('密码', { exact: true }).fill(PASSWORD)
+  await page.getByLabel('重复密码').fill(PASSWORD)
   await page.getByRole('button', { name: '注册', exact: true }).click()
   await expect(page).toHaveURL(url('/resumes'))
 }

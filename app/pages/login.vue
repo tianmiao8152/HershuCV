@@ -15,7 +15,9 @@ const token = hash.get('reset') ?? ''
 const verifyToken = hash.get('verify') ?? ''
 const toast = useToast()
 const mode = ref<Mode>(token ? 'reset' : verifyToken ? 'verify' : 'signin')
-const form = reactive({ name: '', email: '', password: '' })
+const form = reactive({ name: '', email: '', password: '', confirm: '' })
+const confirmField = useTemplateRef('confirmField')
+const settingPassword = computed(() => mode.value === 'signup' || mode.value === 'reset')
 const error = ref('')
 const notice = ref('')
 const unverified = ref(false)
@@ -40,6 +42,7 @@ const TITLES: Record<Mode, string> = { signin: '登录', signup: '注册', forgo
 
 function change(next: Mode) {
   mode.value = next
+  form.confirm = ''
   error.value = notice.value = ''
   unverified.value = false
 }
@@ -47,6 +50,7 @@ function change(next: Mode) {
 const post = <T>(path: string, body: object) => $fetch<T>(`/api/auth/${path}`, { method: 'POST', body })
 
 async function submit() {
+  if (settingPassword.value && !confirmField.value?.validate()) return
   busy.value = true
   error.value = notice.value = ''
   unverified.value = false
@@ -150,6 +154,7 @@ async function social(provider: string) {
         <UFormField v-if="mode !== 'forgot' && mode !== 'verify'" :label="mode === 'reset' ? '新密码' : '密码'" :help="mode === 'signin' ? undefined : '至少 8 位'">
           <UInput v-model="form.password" class="w-full" type="password" :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'" :minlength="mode === 'signin' ? undefined : 8" :maxlength="128" required />
         </UFormField>
+        <PasswordConfirmField v-if="settingPassword" ref="confirmField" v-model="form.confirm" :password="form.password" :label="mode === 'reset' ? '重复新密码' : '重复密码'" />
         <UButton block type="submit" :label="{ signin: '登录', signup: '注册', forgot: '发送重置邮件', reset: '保存新密码', verify: '完成验证' }[mode]" :loading="busy" />
       </form>
 

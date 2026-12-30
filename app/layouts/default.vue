@@ -3,6 +3,7 @@ import { BRAND } from '#shared/brand'
 
 const { user, loaded, ensure, signOut } = useAccount()
 const toast = useToast()
+const route = useRoute()
 const { data: site } = await useFetch('/api/site')
 onMounted(ensure)
 
@@ -45,7 +46,7 @@ async function logout() {
     <p v-if="site?.announcement" class="border-b border-default bg-default px-4 py-2 text-center text-sm whitespace-pre-line" role="status">
       {{ site.announcement }}
     </p>
-    <main class="flex-1">
+    <main class="flex-1" :data-clarity-unmask="isAnalyticsPage(route.path) || undefined">
       <slot />
     </main>
     <footer class="border-t border-default px-4 py-8 text-center text-sm text-muted">

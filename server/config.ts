@@ -154,6 +154,12 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     throw new ConfigError('启用 SMTP 或第三方登录时必须配置 APP_URL')
   }
 
+  // 由 Nuxt 直接读取，这里只检查格式
+  const clarityId = read('NUXT_PUBLIC_CLARITY_PROJECT_ID')
+  if (clarityId && !/^[a-z0-9]{6,20}$/.test(clarityId)) {
+    throw new ConfigError('NUXT_PUBLIC_CLARITY_PROJECT_ID 只能包含 6 到 20 个小写字母和数字')
+  }
+
   const trustedIpHeader = read('TRUSTED_IP_HEADER')?.toLowerCase()
   if (trustedIpHeader && !/^[a-z0-9-]+$/.test(trustedIpHeader)) {
     throw new ConfigError('TRUSTED_IP_HEADER 必须是合法的请求头名称')

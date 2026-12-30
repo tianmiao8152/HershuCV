@@ -101,6 +101,12 @@ describe('loadConfig', () => {
     expect(config.storage).toEqual({ kind: 'local', rootDir: join(root, 'uploads') })
   })
 
+  it('Clarity 项目 ID 可以留空，格式不正确时报错', () => {
+    expect(() => loadConfig({ NUXT_PUBLIC_CLARITY_PROJECT_ID: '' })).not.toThrow()
+    expect(() => loadConfig({ NUXT_PUBLIC_CLARITY_PROJECT_ID: 'abc123def4' })).not.toThrow()
+    expect(() => loadConfig({ NUXT_PUBLIC_CLARITY_PROJECT_ID: '"><script>' })).toThrow('NUXT_PUBLIC_CLARITY_PROJECT_ID')
+  })
+
   it('DEPLOY_TARGET 拼写错误时报错', () => {
     expect(() => loadConfig({ DEPLOY_TARGET: 'edge-one' })).toThrow('DEPLOY_TARGET')
   })

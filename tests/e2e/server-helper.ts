@@ -3,7 +3,7 @@ import { createServer } from 'node:net'
 import { resolve } from 'node:path'
 
 const entry = resolve('.output/server/index.mjs')
-const CLEAN = /^(S3_|DATABASE_URL|DEPLOY_TARGET|DATA_DIR|SMTP_|AUTH_|GITHUB_|OAUTH_|ADMIN_EMAIL|APP_URL|MIGRATIONS_DIR|TRUSTED_IP_HEADER)/
+const CLEAN = /^(S3_|DATABASE_URL|DEPLOY_TARGET|DATA_DIR|SMTP_|AUTH_|GITHUB_|OAUTH_|ADMIN_EMAIL|APP_URL|MIGRATIONS_DIR|TRUSTED_IP_HEADER|NUXT_PUBLIC_)/
 
 export function freePort() {
   return new Promise<number>((done, reject) => {

@@ -28,6 +28,8 @@ export default defineNuxtConfig({
     ...Object.fromEntries(clientOnly.map(path => [path, { ssr: false }])),
     '/s/**': { headers: { 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } }
   },
+  // 访问统计默认关闭；运行时由 NUXT_PUBLIC_CLARITY_PROJECT_ID 设置
+  runtimeConfig: { public: { clarityProjectId: '' } },
   nitro: {
     replace: { __DEPLOY_TARGET__: JSON.stringify(deployTarget) }
   },
@@ -45,6 +47,8 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'zh-CN' },
+      // 启用 Clarity 时默认遮罩全部内容（包括弹窗和提示），只在布局中放行公开页面的正文
+      bodyAttrs: { 'data-clarity-mask': 'true' },
       title: BRAND.title,
       // 分享图需要完整网址，在 app.vue 中按站点地址生成
       meta: [

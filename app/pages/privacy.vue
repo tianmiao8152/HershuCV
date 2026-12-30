@@ -1,5 +1,6 @@
 <script setup lang="ts">
 useHead({ title: '隐私政策' })
+const clarity = !!useRuntimeConfig().public.clarityProjectId
 
 const sections = [
   {
@@ -27,8 +28,21 @@ const sections = [
   },
   {
     title: 'Cookie',
-    items: ['只使用维持登录和完成第三方登录所必需的 Cookie，不使用广告或统计 Cookie，也不加载第三方统计脚本。']
+    items: [clarity
+      ? '使用维持登录和完成第三方登录所必需的 Cookie。访问统计还会使用 Microsoft Clarity 的 Cookie，见下一节。'
+      : '只使用维持登录和完成第三方登录所必需的 Cookie，不使用广告或统计 Cookie，也不加载第三方统计脚本。']
   },
+  ...clarity
+    ? [{
+        title: '访问统计',
+        items: [
+          '本站使用 Microsoft Clarity 了解公开页面的使用情况，以改进网站。它会通过 Cookie 等技术收集访问的网址、来源、点击、滚动、鼠标移动、设备和浏览器信息，以及 IP 地址推断的大致位置，并生成热图和会话回放。这些数据由微软处理，可能存储在其他国家或地区。',
+          '只有首页、模板页和隐私政策页会加载 Clarity。登录、我的简历、编辑、预览打印、分享、账号设置和管理后台都不加载，因此简历内容不会发送给 Clarity。',
+          '公开页面上，账号名称和邮箱会先在浏览器中遮盖，不会发送给 Clarity。',
+          '你可以用浏览器或扩展阻止 clarity.ms，不影响使用本站。微软如何处理数据，见《Microsoft 隐私声明》：https://privacy.microsoft.com/privacystatement'
+        ]
+      }]
+    : [],
   {
     title: '谁能看到你的简历',
     items: [
@@ -54,7 +68,7 @@ const sections = [
       隐私政策
     </h1>
     <p class="mt-2 text-sm text-muted">
-      更新日期：2026 年 12 月 29 日
+      更新日期：2026 年 12 月 30 日
     </p>
     <div class="fluent-card mt-6 space-y-8 p-6">
       <section v-for="section in sections" :key="section.title">

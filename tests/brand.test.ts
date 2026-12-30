@@ -34,7 +34,13 @@ test('图标尺寸齐全', () => {
 test('README 的站内链接和 npm 命令都存在', () => {
   const links = [...readme.matchAll(/(?:\]\(|src=")([^)"]+)/g)].map(match => match[1]!).filter(link => !link.startsWith('http'))
   expect(links.length).toBeGreaterThan(8)
-  for (const link of links) expect(existsSync(decodeURI(link)), link).toBe(true)
+  for (const link of links) {
+    const [file, anchor] = decodeURI(link).split('#')
+    expect(existsSync(file!), link).toBe(true)
+    if (!anchor) continue
+    const headings = [...readFileSync(file!, 'utf8').matchAll(/^#+ (.+?)\r?$/gm)].map(match => match[1])
+    expect(headings, link).toContain(anchor)
+  }
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'))
   for (const [, name] of readme.matchAll(/npm run ([\w:]+)/g)) expect(scripts, name).toHaveProperty([name!])
 })

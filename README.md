@@ -36,17 +36,17 @@
 
 - 管理后台可以管理用户、模板、公告和注册开关，但不能查看用户的简历内容。
 - 用户可以导出自己的全部数据，或注销账号。
+- 默认不加载任何统计脚本。站点可以自行启用 Microsoft Clarity，它只在首页、模板页和隐私政策页运行，不接触简历内容。公共站点已启用。
 
 ## 快速开始
 
 需要 Docker。把 `you@example.com` 换成你的邮箱：
 
 ```bash
-git clone https://github.com/tianmiao8152/HershuCV.git
-cd HershuCV
-docker build -t hershucv .
-docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=you@example.com -v hershucv-data:/data hershucv
+docker run -d --name hershucv --restart unless-stopped -p 3000:3000 -e ADMIN_EMAIL=you@example.com -v hershucv-data:/data ghcr.io/tianmiao8152/hershucv:edge
 ```
+
+`edge` 是开发版镜像，支持 x86_64 和 ARM64；也可以[从源码构建](docs/自部署.md#启动)。
 
 打开 <http://localhost:3000> 即可开始写简历。需要账号时，在登录页选择“注册管理员账号”，用上面的邮箱注册。
 
@@ -99,7 +99,7 @@ npm run build && npm run test:e2e
 - [自部署](docs/自部署.md)
 - [飞牛部署](docs/飞牛部署.md)
 - [公共服务部署](docs/公共服务部署.md)
-- [工程基础](docs/工程基础.md)：目录、数据库迁移、自动化检查
+- [工程基础](docs/工程基础.md)：目录、数据库迁移、自动化检查、[镜像发布与签名的配置](docs/工程基础.md#发布配置)
 - [接口与认证](docs/接口与认证.md)
 - [编辑器与打印](docs/编辑器与打印.md)
 - [界面规范](docs/界面规范.md)

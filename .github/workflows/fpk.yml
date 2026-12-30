@@ -150,6 +150,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.sign.outputs.artifact || 'hershucv-fpk-unsigned' }}
@@ -159,7 +160,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then options=(--notes-file "$notes"); else options=(--generate-notes); fi
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "鹤书简历 HershuCV $GITHUB_REF_NAME" "${options[@]}"
           # 重新运行时删除旧的安装包，避免已签名和未签名的包同时存在
           gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name | select(endswith(".fpk"))' |
             while read -r name; do gh release delete-asset "$GITHUB_REF_NAME" "$name" --yes; done

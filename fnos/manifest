@@ -1,7 +1,7 @@
 appname=com.tianmiao.HershuCV
 version=0.0.0
 display_name=鹤书简历
-desc=鹤书简历 HershuCV 是在线简历生成器：打开网页就能写，支持中英文双版本、四种版式和 PDF 导出，简历保存在自己的飞牛设备上。一纸鹤书，以待知音。
+desc=鹤书简历 HershuCV：打开网页就能写，支持中英文双版本、四种版式和 PDF 导出，简历保存在自己的飞牛设备上。一纸鹤书，以待知音。
 source=thirdparty
 platform=all
 maintainer=tianmiao8152

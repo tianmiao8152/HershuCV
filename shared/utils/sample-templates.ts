@@ -130,3 +130,31 @@ export const SAMPLE_TEMPLATES: SampleTemplate[] = [
     ])
   }
 ]
+
+const zh = (text: string) => t(text, '')
+
+/** 首页展示的简历，内容为虚构，只有中文；不出现在模板页。头像见 app/assets/images/home-avatar.webp。 */
+export const HOME_SAMPLE: ResumeDocument = {
+  ...sample('simple', {}, [
+    ['basic', [{
+      name: zh('奶娃'), headline: zh('CEO'), location: zh('Base Internet'), phone: '13888888888', email: 'naiwa@naiwa.com',
+      website: 'https://github.com/tianmiao8152/HershuCV', links: [], avatarAssetId: null
+    }]],
+    ['education', [
+      { school: zh('奶业学校'), major: zh('挤奶工'), degree: zh('专奶'), startDate: '2019-09', endDate: '2022-06', description: zh('- 在校内担任挤奶组长') },
+      { school: zh('奶业大学'), major: zh('教奶员'), degree: zh('本奶'), startDate: '2022-09', endDate: '2026-06', description: zh('- 教唆他人挤奶') },
+      { school: zh('奶业大学'), major: zh('自动化挤奶'), degree: zh('硕奶'), startDate: '2026-09', endDate: 'present', description: zh('- 自主创业挤奶公司') }
+    ]],
+    ['work', [{
+      organization: zh('奶娃同城'), role: zh('情绪管理岗'), startDate: '2025-06', endDate: 'present', tags: [],
+      description: zh('- 建立“一笑就有人来”响应机制，把平均响应时长压到8秒以内，夜间同样在线。')
+    }]],
+    ['project', [{
+      organization: zh('「学步计划」'), role: zh('项目负责人'), startDate: '2025-12', endDate: '2026-06', tags: [],
+      description: zh('- 目标:从扶站升级到独立行走5 米。\n-手段:每天客厅巡游30 分钟,借力沙发扶手,摔了就自己爬起来。\n- 结果:按两个月交付,累计跌倒137 次、零骨折,现已可小跑20 米。')
+    }]],
+    ['skills', [{ category: zh('大笑'), keywords: [zh('能肆无忌惮的大笑')], description: zh('- 哈哈哈哈哈哈哈哈哈') }]],
+    ['summary', [{ heading: NONE, content: zh('- 抗压能力强：被打后大笑一分钟内恢复营业。\n- 待改进：夜里仍需一次夜奶;对“不可以”这条指令暂作参考处理。') }]]
+  ]),
+  locales: ['zh']
+}

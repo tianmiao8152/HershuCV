@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { BRAND } from '#shared/brand'
 import { createEmptyDocument } from '#shared/utils/resume'
-import { SAMPLE_TEMPLATES } from '#shared/utils/sample-templates'
+import { HOME_SAMPLE } from '#shared/utils/sample-templates'
+import homeAvatar from '~/assets/images/home-avatar.webp'
 
 const { create, creating } = useNewResume()
-const sample = SAMPLE_TEMPLATES[1]!.document
 const features = [
   { icon: 'i-lucide-layout-template', title: '四种版式', text: '字号、行高、间距和颜色都可调整' },
   { icon: 'i-lucide-fold-vertical', title: '智能一页', text: '自动压缩排版，中英文分别处理' },
@@ -37,7 +37,7 @@ const features = [
         </div>
       </div>
       <div class="mx-auto max-h-[36rem] fluent-card w-full max-w-md overflow-hidden p-6" aria-hidden="true" inert>
-        <ResumePreview :document="sample" locale="zh" :max-pages="1" />
+        <ResumePreview :document="HOME_SAMPLE" :avatar-url="homeAvatar" locale="zh" :max-pages="1" />
       </div>
     </UContainer>
     <UContainer class="pb-12 lg:pb-24">

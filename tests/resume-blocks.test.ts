@@ -4,7 +4,7 @@ import { buildFlows, formatDate, formatRange, splitMarkdown } from '../app/utils
 import { stableStringify } from '../app/utils/stable-stringify'
 import { resumeDocumentSchema, MODULE_TYPES } from '../shared/schemas/resume'
 import { createEmptyDocument, createModule } from '../shared/utils/resume'
-import { SAMPLE_TEMPLATES } from '../shared/utils/sample-templates'
+import { HOME_SAMPLE, SAMPLE_TEMPLATES } from '../shared/utils/sample-templates'
 
 describe('Markdown', () => {
   it('按段落和列表项拆分，有序列表保留序号，嵌套列表不拆散', () => {
@@ -60,6 +60,7 @@ it('自带模板和每种新建模块都符合保存结构，且中英文齐全'
     expect(resumeDocumentSchema.safeParse(document).error).toBeUndefined()
     expect(buildFlows(document, 'en').main.length).toBe(buildFlows(document, 'zh').main.length)
   }
+  expect(resumeDocumentSchema.safeParse(HOME_SAMPLE).error).toBeUndefined()
   const document = createEmptyDocument()
   document.modules = [...MODULE_TYPES, 'custom' as const].map(createModule)
   expect(resumeDocumentSchema.safeParse(document).error).toBeUndefined()

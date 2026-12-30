@@ -28,6 +28,12 @@ test('首页标题、描述、分享信息和品牌区一致，图标都能打�
   await expect(page.getByRole('main').getByText(BRAND.slogan)).toBeVisible()
   await expect(page.getByRole('link', { name: `${BRAND.name} 首页` })).toBeVisible()
 
+  // 首页示例：头像能显示，内容在一页内完整
+  const paper = page.locator('.rz-pages')
+  await expect(paper).toContainText('奶娃同城')
+  await expect(paper).toContainText('暂作参考处理')
+  await expect.poll(() => paper.locator('.rz-avatar').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+
   const links = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll(items => items.map(item => item.getAttribute('href')!))
   expect(links).toHaveLength(4)
   for (const path of [...links, '/og.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png']) {
